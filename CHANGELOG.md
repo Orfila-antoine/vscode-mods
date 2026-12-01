@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- GitHub Copilot Chat: follows Copilot sessions in the VS Code chat (live transcript under the Copilot Chat workspace storage) and Copilot CLI / Agents window sessions (`~/.copilot/session-state`), converted to the same session model as Claude Code.
+- `~/.copilot/hooks/claude-mods.json`, offered on first start: hooks that make Copilot write its transcript live, and carry the cues as session context. **Set up hooks…** and **Remove hooks** replace the cues hook commands.
+- Handoff gauge for Copilot from VS Code's chat storage (`contextUsage`).
+- `auto` backend now prefers Copilot through the Language Model API; the view shows the model a call used. Unmatched model settings fall back to a Claude model, then the first one.
+
 ## 0.1.0
 
 - First VS Code version of claude-mods: backstage (rewrite, Refine, Write prompt, Verify scout, three next prompts, handoff), cues (Next: step, start-of-session line, push sparks, optional UserPromptSubmit hook), eta-band (turn and sub-agent countdown, meanwhile line) and wipe (five effects on a new session).

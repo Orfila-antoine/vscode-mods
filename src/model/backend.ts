@@ -7,7 +7,7 @@ import * as vscode from 'vscode'
 import { SCOUT_TOOLS, runScoutTool } from './scoutTools'
 
 export type Role = 'writer' | 'scout'
-export type Completion = { ok: true; text: string } | { ok: false; reason: string }
+export type Completion = { ok: true; text: string; via?: string } | { ok: false; reason: string }
 export type CompleteOptions = { role: Role; system?: string; prompt: string; timeoutMs?: number; cwd?: string }
 export type ScoutOptions = { system: string; prompt: string; cwd: string; timeoutMs?: number }
 
@@ -109,9 +109,12 @@ async function pickModel(role: Role): Promise<vscode.LanguageModelChat | string>
     if (names.some(name => name.includes(wanted))) return model.family.toLowerCase().includes('claude') ? 2 : 1
     return 0
   }
-  const best = [...models].sort((a, b) => score(b) - score(a))[0]!
-  return score(best) > 0 ? best : `no VS Code language model matches "${wanted}" (set claudeMods.models.${role})`
+  // No match: a Claude model if Copilot offers one, otherwise the first model.
+  const isClaude = (model: vscode.LanguageModelChat) => model.family.toLowerCase().includes('claude')
+  return [...models].sort((a, b) => score(b) - score(a) || Number(isClaude(b)) - Number(isClaude(a)))[0]!
 }
+
+const viaOf = (model: vscode.LanguageModelChat) => `${model.vendor === 'copilot' ? 'Copilot' : model.vendor} · ${model.name}`
 
 async function collect(response: vscode.LanguageModelChatResponse) {
   let text = ''
@@ -132,7 +135,7 @@ function withTimeout(timeoutMs: number) {
 const reasonOf = (error: unknown) => (error instanceof vscode.LanguageModelError ? `${error.code}: ${error.message}` : String(error))
 
 export const vscodeLm: Backend = {
-  name: 'VS Code language model',
+  name: 'Copilot',
   async complete({ role, system, prompt, timeoutMs = 60_000 }) {
     const model = await pickModel(role)
     if (typeof model === 'string') return failure(model)
@@ -140,7 +143,7 @@ export const vscodeLm: Backend = {
     try {
       const messages = [vscode.LanguageModelChatMessage.User(system ? `${system}\n\n---\n\n${prompt}` : prompt)]
       const { text } = await collect(await model.sendRequest(messages, { justification: 'Claude Mods rewrites prompts and suggests next steps.' }, token))
-      return text.trim() ? { ok: true, text: text.trim() } : failure('empty answer')
+      return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure('empty answer')
     } catch (error) {
       return failure(token.isCancellationRequested ? 'timed out' : reasonOf(error))
     } finally {
@@ -162,7 +165,7 @@ export const vscodeLm: Backend = {
             token,
           ),
         )
-        if (calls.length === 0) return text.trim() ? { ok: true, text: text.trim() } : failure('empty report')
+        if (calls.length === 0) return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure('empty report')
         messages.push(vscode.LanguageModelChatMessage.Assistant([...(text ? [new vscode.LanguageModelTextPart(text)] : []), ...calls]))
         const results = await Promise.all(
           calls.map(async call => new vscode.LanguageModelToolResultPart(call.callId, [new vscode.LanguageModelTextPart(await runScoutTool(call.name, call.input, cwd))])),
@@ -182,5 +185,11 @@ export async function backend(): Promise<Backend> {
   const choice = config().get<string>('backend')
   if (choice === 'claude-cli') return claudeCli
   if (choice === 'vscode-lm') return vscodeLm
+  // auto: Copilot (or any VS Code model provider) first, the claude CLI when VS Code has no model.
+  const models = await vscode.lm.selectChatModels().then(
+    found => found.length,
+    () => 0,
+  )
+  if (models > 0) return vscodeLm
   return (await isCliAvailable()) ? claudeCli : vscodeLm
 }

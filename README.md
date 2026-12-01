@@ -1,8 +1,20 @@
 # Claude Mods for VS Code
 
-[claude-mods](https://github.com/Orfila-antoine/claude-mods) rebuilt as a VS Code extension, for Claude Code in the VS Code chat: **backstage**, **cues**, **eta-band** and **wipe**.
+[claude-mods](https://github.com/Orfila-antoine/claude-mods) rebuilt as a VS Code extension: **backstage**, **cues**, **eta-band** and **wipe**, for **GitHub Copilot Chat** (the VS Code chat and the Agents window) as well as Claude Code. Model calls go through Copilot by default.
 
-The terminal mods hook into Claude Code's own interface. VS Code exposes no such API: an extension cannot draw inside another extension's chat, read its input box or rewrite its messages. So this extension follows the session from its transcript (`~/.claude/projects/<project>/<session>.jsonl`) and draws in VS Code's own surfaces: a **Backstage** view in the activity bar, two status bar items, and the chat input, which it can fill but never send.
+The terminal mods hook into Claude Code's own interface. VS Code exposes no such API: an extension cannot draw inside the chat, read its input box or rewrite its messages. So this extension follows the session from its live transcript and draws in VS Code's own surfaces: a **Backstage** view in the activity bar, two status bar items, and the chat input, which it can fill but never send.
+
+## How it follows a chat
+
+| Agent | Transcript it reads |
+|---|---|
+| Copilot Chat in VS Code | `workspaceStorage/<hash>/GitHub.copilot-chat/transcripts/<session>.jsonl` |
+| Copilot CLI, Agents window | `~/.copilot/session-state/<session>/events.jsonl` |
+| Claude Code | `~/.claude/projects/<project>/<session>.jsonl` |
+
+It follows whichever of this workspace's sessions moved last. Copilot Chat writes its transcript **only while chat hooks are set**, and flushes it each time a hook runs. So on first start, the extension offers to add `~/.copilot/hooks/claude-mods.json`: hooks that just `exit 0` on prompt, tool, sub-agent and stop events, plus the cues as session context. **Claude Mods: Set up hooks…** installs or removes it later. VS Code's `chat.useHooks` must stay on (the default).
+
+The model and context used (for the handoff gauge) come from VS Code's own chat storage, `chatSessions/<session>.jsonl`, which VS Code writes about once a minute.
 
 ```
 ● working · 63 % context                     claude CLI
@@ -25,7 +37,7 @@ Week 3 in a row, rest days are free.  Resume: Registration filters
 Download `claude-mods-<version>.vsix` from the [releases](https://github.com/Orfila-antoine/vscode-mods/releases) (or the build artifact of the latest commit), then:
 
 ```
-code --install-extension claude-mods-0.1.0.vsix
+code --install-extension claude-mods-0.2.0.vsix
 ```
 
 or **Extensions** › `…` › **Install from VSIX…**. Requires VS Code 1.95 or later.
@@ -38,17 +50,17 @@ or **Extensions** › `…` › **Install from VSIX…**. Requires VS Code 1.95 
 
 **Three next prompts, not one.** After every answer, three distinct moves rain in as random letters and decode: the next step, the open point, a check. Click one or press `1` `2` `3` in the view (`Ctrl+Alt+1..3` anywhere) to put it in the chat input. Nothing is ever sent for you.
 
-**Hand off before the context fills up.** From 50 % of context, `Handoff → new chat` appears, coloured like the gauge. It puts `/session-handoff` in the chat; when the answer starting with `# Session Handoff` arrives, a new chat opens with the summary in its input. It needs a `session-handoff` skill or command in your setup.
+**Hand off before the context fills up.** From 50 % of context, `Handoff → new chat` appears, coloured like the gauge. It puts `/session-handoff` in the chat; when the answer starting with `# Session Handoff` arrives, a new chat opens with the summary in its input. It needs a `session-handoff` skill, prompt file or command in your setup.
 
 Keys in the view: `r` rewrite · `i` Refine… · `w` Write prompt… · `v` Verify · `u` Undo · `p` Handoff · `1` `2` `3` suggestions.
 
 ## cues
 
-- The status bar shows `→ next: …` from the `Next:` line Claude ends each answer with; click it to put it in the chat input.
+- The status bar shows `→ next: …` from the `Next:` line the agent ends each answer with; click it to put it in the chat input.
 - A new session opens with `Week 3 in a row, rest days are free.` and `Resume: <your bead in progress>` (from `.beads/issues.jsonl` when there is one), in the view and the status bar for 20 s.
 - A successful `git push` plays eight sparks and `pushed 9199dfc -> main` at the top of the view when the turn ends, and in the status bar for 3 s.
 
-The `Next:` line and the option consequences come from two lines of context added to each prompt. Run **Claude Mods: Install the cues hook** to add them as a `UserPromptSubmit` hook in `~/.claude/settings.json` (it asks first, and **Uninstall the cues hook** removes it).
+The `Next:` line and the option consequences come from two lines of context. For Copilot they ride on the `sessionStart` hook of `~/.copilot/hooks/claude-mods.json` while `claudeMods.cues.enabled` is on; for Claude Code, **Set up hooks…** can add them as a `UserPromptSubmit` hook in `~/.claude/settings.json`. Both ask first; **Claude Mods: Remove hooks** takes them out.
 
 ## eta-band
 
@@ -58,7 +70,7 @@ The estimator is the original one, unchanged: tasks left in Claude's task list t
 
 ## wipe
 
-When a new Claude Code session starts (`/clear`, `/new`, a new chat), the Backstage view replays the previous conversation as text and plays one effect for 1.5 s: `blackhole`, `fall`, `dust`, `fade` or `tv`, random by default (`claudeMods.wipe.effect`). **Claude Mods: Play a wipe…** plays one without clearing anything. The chat itself cannot be animated: the wipe plays in the view, when it is visible, as soon as the new session writes its first line.
+When a new session starts (a new chat, `/clear`, `/new`), the Backstage view replays the previous conversation as text and plays one effect for 1.5 s: `blackhole`, `fall`, `dust`, `fade` or `tv`, random by default (`claudeMods.wipe.effect`). **Claude Mods: Play a wipe…** plays one without clearing anything. The chat itself cannot be animated: the wipe plays in the view, when it is visible, as soon as the new session writes its first line.
 
 ## Model calls
 
@@ -71,40 +83,43 @@ When a new Claude Code session starts (`/clear`, `/new`, a new chat), the Backst
 
 `claudeMods.backend` picks where they go:
 
-- `claude-cli`: `claude -p` on your Claude account (`--no-session-persistence`, no tools for the writer, `Read,Grep,Glob` only for the scout). Models: `claudeMods.models.writer` (default `opus`) and `claudeMods.models.scout` (default `haiku`).
-- `vscode-lm`: a language model VS Code provides, for instance through GitHub Copilot, picked by the same settings as a family substring. The scout gets read-only `read_file`, `grep` and `glob` tools confined to the workspace.
-- `auto` (default): the CLI when `claude` is on the PATH, otherwise a VS Code model.
+- `vscode-lm`: a Copilot model (or any VS Code language model provider), through VS Code's Language Model API. `claudeMods.models.writer` (default `opus`) and `claudeMods.models.scout` (default `haiku`) are matched against the model names, so `opus` picks Copilot's Claude Opus; with no match, a Claude model, otherwise the first one. The scout gets read-only `read_file`, `grep` and `glob` tools confined to the workspace. VS Code asks once to let the extension use Copilot. The view shows the model each call used.
+- `claude-cli`: `claude -p` on your Claude account (`--no-session-persistence`, no tools for the writer, `Read,Grep,Glob` only for the scout), with the same model settings as CLI aliases.
+- `auto` (default): Copilot when VS Code offers a model, otherwise the CLI.
 
 ## Settings
 
 | Setting | Default | |
 |---|---|---|
-| `claudeMods.backend` | `auto` | `auto`, `claude-cli` or `vscode-lm` |
+| `claudeMods.backend` | `auto` | `auto` (Copilot first), `vscode-lm` or `claude-cli` |
 | `claudeMods.claudePath` | `claude` | Path of the claude CLI |
 | `claudeMods.models.writer` / `.scout` | `opus` / `haiku` | Models for each role |
 | `claudeMods.insertMode` | `chat` | Fill the chat input, or copy to the clipboard |
 | `claudeMods.transcriptsDir` | | Transcripts folder; empty: `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects` |
-| `claudeMods.sessionScope` | `workspace` | Follow this workspace's latest session (subfolders and worktrees included), or the latest anywhere |
-| `claudeMods.contextWindow` | `0` | Tokens for the handoff gauge; 0: 200,000 (1,000,000 for a `[1m]` model) |
+| `claudeMods.sessionScope` | `workspace` | Follow this workspace's latest session (subfolders and worktrees included), or the latest anywhere; Copilot Chat sessions are always this window's |
+| `claudeMods.contextWindow` | `0` | Tokens for the handoff gauge; 0: the limit Copilot reports, else 200,000 (1,000,000 for a `[1m]` model) |
 | `claudeMods.backstage.suggestions` | `true` | Three next prompts after every answer |
 | `claudeMods.eta.enabled` / `.meanwhile` | `true` | Countdown, and its meanwhile line |
-| `claudeMods.cues.enabled` | `true` | Next step, start line, push sparks |
+| `claudeMods.cues.enabled` | `true` | Next step, start line, push sparks, and the cues context in the Copilot hooks |
 | `claudeMods.wipe.effect` | `random` | Effect on a new session, or `off` |
 
 ## Limits
 
-- The extension reads what Claude Code writes to its transcripts. A session that writes none (another agent than Claude Code, or `--no-session-persistence`) shows nothing; **Claude Mods: Show the followed session** says which file it follows.
+- The extension reads what the agents write to their transcripts. Copilot Chat writes none without hooks, and Copilot cloud sessions none locally; **Claude Mods: Show the followed session** says which file it follows.
+- The Copilot transcript formats are internal to Copilot and VS Code, read as of VS Code 1.11x and Copilot Chat late 2026; a format change can break the following until the extension is updated.
+- Copilot transcripts carry no token counts: the handoff gauge for a Copilot chat lags by up to a minute, the time VS Code takes to write its chat storage.
+- Each hook is a process start per prompt, tool call and stop (a few milliseconds).
 - The chat input is filled with `workbench.action.chat.open`. Where a chat does not take it (some agent windows), set `claudeMods.insertMode` to `clipboard`.
 - Verify reads the selection of the text editor, not of the chat, which VS Code does not expose.
 - Older Claude Code versions write no end-of-turn marker: a turn then counts as done 6 s after an answer with no pending tool.
-- Whether the cues hook applies depends on the chat loading your `~/.claude/settings.json` hooks, as Claude Code does.
+- Copilot reads the cues once per session (`sessionStart`); a session started before the hooks were installed has none.
 
 ## Develop
 
 ```
 npm install
 npm run build        # dist/extension.js and dist/webview.js
-npm test             # vitest: transcript parsing, estimator, cues, backstage helpers
+npm test             # vitest: Claude and Copilot transcripts, chat storage, estimator, cues, backstage, hooks
 npm run package      # typecheck, test, production build, claude-mods-<version>.vsix
 ```
 

@@ -98,7 +98,7 @@ function gauge() {
 }
 
 function renderTop() {
-  const status = state.session ? (state.isWorking ? '● working' : '○ idle') : 'no Claude Code session found'
+  const status = state.session ? (state.isWorking ? '● working' : '○ idle') : 'no agent session found'
   const header = el(
     'header',
     {},

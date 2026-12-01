@@ -5,7 +5,6 @@ import * as vscode from 'vscode'
 import { fillChat, toast } from '../../chat'
 import type { Store } from '../../store'
 import type { SessionChange, TranscriptWatcher } from '../../transcript/watcher'
-import { installHook, isHookInstalled, settingsPath, uninstallHook } from './hook'
 import { isoWeek, nextStepOf, startLine, weeksInARow } from './logic'
 
 const START_LINE_MS = 20_000
@@ -83,7 +82,7 @@ export class Cues implements vscode.Disposable {
   }
 
   async useNext() {
-    if (!this.next) return toast('No Next: step yet. Install the cues hook so Claude ends each answer with one.')
+    if (!this.next) return toast('No Next: step yet. Run "Claude Mods: Set up hooks" so the agent ends each answer with one.')
     await fillChat(this.next)
   }
 
@@ -103,31 +102,5 @@ export class Cues implements vscode.Disposable {
     const line = [streak >= 2 ? `Week ${streak} in a row, rest days are free.` : null, beads ? startLine(beads) : null].filter(Boolean).join('  ')
     this.store.set({ startLine: line || null })
     if (line) this.showFor(`$(calendar) ${line}`, START_LINE_MS)
-  }
-
-  async install() {
-    const file = settingsPath()
-    if (await isHookInstalled(file)) return toast('The cues hook is already installed')
-    const choice = await vscode.window.showWarningMessage(
-      'Add a UserPromptSubmit hook to your Claude Code settings?',
-      { modal: true, detail: `It edits ${file} and adds two lines of context to every prompt: end each answer with a Next: line, and state each option's consequence in questions. Remove it with "Claude Mods: Uninstall the cues hook".` },
-      'Install',
-    )
-    if (choice !== 'Install') return
-    try {
-      await installHook(file)
-      toast('cues hook installed: it applies to the next prompt you send')
-    } catch (error) {
-      void vscode.window.showErrorMessage(`Could not install the cues hook: ${String(error)}`)
-    }
-  }
-
-  async uninstall() {
-    try {
-      await uninstallHook()
-      toast('cues hook removed')
-    } catch (error) {
-      void vscode.window.showErrorMessage(`Could not remove the cues hook: ${String(error)}`)
-    }
   }
 }

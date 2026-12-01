@@ -116,6 +116,8 @@ export class SessionModel {
   turn: Turn | null = null
   model: string | null = null
   contextTokens = 0
+  /** The context window, when the producer reports it (Copilot does). */
+  tokenLimit: number | null = null
   cwd: string | null = null
   firstAt: number | null = null
   private readonly pending = new Map<string, { name: string; input: Record<string, unknown>; at: number }>()

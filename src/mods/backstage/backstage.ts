@@ -55,7 +55,7 @@ export class Backstage implements vscode.Disposable {
   private refreshGauge() {
     const model = this.model
     const configured = vscode.workspace.getConfiguration('claudeMods').get<number>('contextWindow') ?? 0
-    const window = configured > 0 ? configured : model?.model?.includes('[1m]') ? 1_000_000 : 200_000
+    const window = configured > 0 ? configured : (model?.tokenLimit ?? (model?.model?.includes('[1m]') ? 1_000_000 : 200_000))
     const percent = model ? Math.min(100, Math.round((model.contextTokens / window) * 100)) : 0
     const isWorking = model?.isWorking ?? false
     this.store.set({ contextPercent: percent, isWorking, showHandoff: percent >= HANDOFF_FROM_PERCENT && !isWorking, handoffSummary: this.handoffSummary !== null })
@@ -98,7 +98,7 @@ export class Backstage implements vscode.Disposable {
     })
     if (round !== this.round) return
     const lines = reply.ok ? parseSuggestions(reply.text) : []
-    this.store.set({ isSuggesting: false, suggestions: lines, backend: engine.name })
+    this.store.set({ isSuggesting: false, suggestions: lines, backend: reply.ok ? (reply.via ?? engine.name) : engine.name })
     if (lines.length > 0 && this.model) {
       void this.context.workspaceState.update(`suggestions:${this.watcher.file}`, { count: this.model.messages.length, lines })
     }
@@ -132,7 +132,7 @@ export class Backstage implements vscode.Disposable {
         timeoutMs: 60_000,
         cwd: this.cwd(),
       })
-      this.store.set({ backend: engine.name })
+      this.store.set({ backend: reply.ok ? (reply.via ?? engine.name) : engine.name })
       if (!reply.ok) return toast(`Rewrite failed: ${reply.reason}`)
       if (this.store.draft !== draft) return toast('The draft changed while it was being rewritten: kept yours')
       const written = reply.text.trim()
@@ -219,7 +219,7 @@ export class Backstage implements vscode.Disposable {
       const engine = await backend()
       const report = await engine.scout({ system: SCOUT, prompt: fill(SCOUT_TASK, target), cwd })
       const verdict: Verdict = report.ok ? verdictOf(target.claim, report.text) : { claim: target.claim, line: `Scout failed: ${report.reason}`, detail: '', kind: 'ERROR' }
-      this.store.set({ verdict, backend: engine.name })
+      this.store.set({ verdict, backend: report.ok ? (report.via ?? engine.name) : engine.name })
       const show = verdict.kind === 'REFUTED' ? vscode.window.showWarningMessage : vscode.window.showInformationMessage
       void show(`“${target.claim.slice(0, 80)}” — ${verdict.line}`)
     } finally {

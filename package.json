@@ -1,8 +1,8 @@
 {
   "name": "claude-mods",
   "displayName": "Claude Mods",
-  "description": "backstage, cues, eta-band and wipe from claude-mods, rebuilt for Claude Code in VS Code: prompt rewrites, three next prompts, a read-only Verify scout, a turn countdown and new-session wipes.",
-  "version": "0.1.0",
+  "description": "backstage, cues, eta-band and wipe from claude-mods, for GitHub Copilot Chat and Claude Code in VS Code: prompt rewrites, three next prompts, a read-only Verify scout, a turn countdown and new-session wipes.",
+  "version": "0.2.0",
   "publisher": "orfila-antoine",
   "author": {
     "name": "Antoine Orfila"
@@ -171,9 +171,9 @@
             "vscode-lm"
           ],
           "enumDescriptions": [
-            "The claude CLI when it is on the PATH, otherwise a VS Code language model",
+            "Copilot (any VS Code language model) when one is available, otherwise the claude CLI",
             "The claude CLI (claude -p) on your Claude account",
-            "A language model VS Code provides (for instance through GitHub Copilot)"
+            "Copilot, or another VS Code language model provider"
           ],
           "default": "auto",
           "description": "Where backstage and eta-band send their model calls."
@@ -186,12 +186,12 @@
         "claudeMods.models.writer": {
           "type": "string",
           "default": "opus",
-          "description": "Model for rewrites, next prompts and the weakest-claim pick (claude CLI alias or VS Code model family substring)."
+          "description": "Model for rewrites, next prompts and the weakest-claim pick: a part of the Copilot model name or family (e.g. opus, gpt-5), or a claude CLI alias. With no Copilot match, a Claude model, else the first one."
         },
         "claudeMods.models.scout": {
           "type": "string",
           "default": "haiku",
-          "description": "Model for the read-only Verify scout and the eta-band 'meanwhile' line."
+          "description": "Model for the read-only Verify scout and the eta-band meanwhile line (same matching as the writer)."
         },
         "claudeMods.transcriptsDir": {
           "type": "string",
@@ -205,7 +205,7 @@
             "any"
           ],
           "default": "workspace",
-          "description": "Follow the latest Claude Code session of this workspace's folders, or the latest one anywhere."
+          "description": "Follow the latest Copilot or Claude Code session of this workspace's folders, or the latest one anywhere (Copilot Chat sessions are always this window's)."
         },
         "claudeMods.insertMode": {
           "type": "string",
@@ -243,7 +243,7 @@
         "claudeMods.cues.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Show the Next: step, the start-of-session line and sparks on git push."
+          "description": "Show the Next: step, the start-of-session line and sparks on git push; the Copilot hooks also carry the cues context while this is on."
         },
         "claudeMods.wipe.effect": {
           "type": "string",
