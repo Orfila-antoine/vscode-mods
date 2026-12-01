@@ -60,7 +60,7 @@ type SubagentTail = { tail: Tail; prompt: string | null; activity: Activity }
 const expandHome = (value: string) => value.replace(/^~(?=$|[\\/])/, os.homedir())
 
 export function transcriptsRoot(): string {
-  const configured = vscode.workspace.getConfiguration('claudeMods').get<string>('transcriptsDir')?.trim()
+  const configured = vscode.workspace.getConfiguration('agentMods').get<string>('transcriptsDir')?.trim()
   if (configured) return expandHome(configured)
   const base = process.env.CLAUDE_CONFIG_DIR?.trim() || path.join(os.homedir(), '.claude')
   return path.join(base, 'projects')
@@ -143,7 +143,7 @@ export class TranscriptWatcher implements vscode.Disposable {
 
   private isInScope(cwd: string | null) {
     const folders = vscode.workspace.workspaceFolders ?? []
-    if (vscode.workspace.getConfiguration('claudeMods').get<string>('sessionScope') === 'any' || folders.length === 0) return true
+    if (vscode.workspace.getConfiguration('agentMods').get<string>('sessionScope') === 'any' || folders.length === 0) return true
     return cwd !== null && folders.some(folder => sameOrInside(cwd, folder.uri.fsPath))
   }
 
@@ -151,7 +151,7 @@ export class TranscriptWatcher implements vscode.Disposable {
     const root = transcriptsRoot()
     const dirs = (await listDir(root)).filter(entry => entry.isDirectory()).map(entry => entry.name)
     const folders = vscode.workspace.workspaceFolders ?? []
-    const isAny = vscode.workspace.getConfiguration('claudeMods').get<string>('sessionScope') === 'any' || folders.length === 0
+    const isAny = vscode.workspace.getConfiguration('agentMods').get<string>('sessionScope') === 'any' || folders.length === 0
     const prefixes = folders.map(folder => projectDirName(folder.uri.fsPath))
     // A folder's own sessions, plus those started in its subfolders and worktrees.
     const kept = isAny ? dirs : dirs.filter(name => prefixes.some(prefix => name === prefix || name.startsWith(`${prefix}-`)))
@@ -229,7 +229,7 @@ export class TranscriptWatcher implements vscode.Disposable {
         this.emit(this.model.tick(now))
       }
     } catch (error) {
-      console.error('[claude-mods] transcript poll failed', error)
+      console.error('[agent-mods] transcript poll failed', error)
     } finally {
       this.isPolling = false
     }

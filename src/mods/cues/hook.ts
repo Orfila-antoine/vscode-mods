@@ -10,7 +10,9 @@ export const CUES = [
   'End every answer with exactly one line that starts with "Next:" and names the single next action the developer can take.',
   'When you call AskUserQuestion, write each option description as its consequence: the files it touches, any migration, the impact on clients.',
 ]
-export const TAG = '# claude-mods:cues'
+export const TAG = '# agent-mods:cues'
+/** The tag of version 0.1, still recognised so its hook can be removed. */
+const LEGACY_TAGS = ['# claude-mods:cues']
 
 type Hook = { type?: string; command?: string }
 type Matcher = { matcher?: string; hooks?: Hook[] }
@@ -20,7 +22,7 @@ export const settingsPath = () => path.join(process.env.CLAUDE_CONFIG_DIR?.trim(
 
 export const hookCommand = () => `printf '%s\\n' ${CUES.map(line => `'${line}'`).join(' ')} ${TAG}`
 
-const isOurs = (hook: Hook) => typeof hook.command === 'string' && hook.command.includes(TAG)
+const isOurs = (hook: Hook) => typeof hook.command === 'string' && [TAG, ...LEGACY_TAGS].some(tag => hook.command!.includes(tag))
 
 export function withHook(settings: Settings): Settings {
   const cleaned = withoutHook(settings)
@@ -60,7 +62,7 @@ async function readSettings(file: string): Promise<Settings> {
 
 async function writeSettings(file: string, settings: Settings) {
   await fs.mkdir(path.dirname(file), { recursive: true })
-  const temp = `${file}.claude-mods.tmp`
+  const temp = `${file}.agent-mods.tmp`
   await fs.writeFile(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
   await fs.rename(temp, file)
 }

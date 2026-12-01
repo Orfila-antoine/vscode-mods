@@ -10,11 +10,11 @@ import { isoWeek, nextStepOf, startLine, weeksInARow } from './logic'
 const START_LINE_MS = 20_000
 const PUSH_MS = 3_000
 
-const enabled = () => vscode.workspace.getConfiguration('claudeMods').get<boolean>('cues.enabled') !== false
+const enabled = () => vscode.workspace.getConfiguration('agentMods').get<boolean>('cues.enabled') !== false
 
 /** cues: the Next: step under the prompt, a start-of-session line, sparks on git push. */
 export class Cues implements vscode.Disposable {
-  private readonly item = vscode.window.createStatusBarItem('claudeMods.next', vscode.StatusBarAlignment.Left, 99)
+  private readonly item = vscode.window.createStatusBarItem('agentMods.next', vscode.StatusBarAlignment.Left, 99)
   private readonly disposables: vscode.Disposable[] = [this.item]
   private next: string | null = null
   private flash: { text: string; until: number } | null = null
@@ -26,8 +26,8 @@ export class Cues implements vscode.Disposable {
     private readonly watcher: TranscriptWatcher,
     private readonly context: vscode.ExtensionContext,
   ) {
-    this.item.name = 'Claude Mods: next step'
-    this.item.command = 'claudeMods.useNext'
+    this.item.name = 'Agent Mods: next step'
+    this.item.command = 'agentMods.useNext'
     this.disposables.push(
       watcher.onSession(change => void this.onSession(change)),
       watcher.onEvents(events => {
@@ -82,7 +82,7 @@ export class Cues implements vscode.Disposable {
   }
 
   async useNext() {
-    if (!this.next) return toast('No Next: step yet. Run "Claude Mods: Set up hooks" so the agent ends each answer with one.')
+    if (!this.next) return toast('No Next: step yet. Run "Agent Mods: Set up hooks" so the agent ends each answer with one.')
     await fillChat(this.next)
   }
 

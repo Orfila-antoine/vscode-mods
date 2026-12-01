@@ -1,8 +1,8 @@
 {
-  "name": "claude-mods",
-  "displayName": "Claude Mods",
-  "description": "backstage, cues, eta-band and wipe from claude-mods, for GitHub Copilot Chat and Claude Code in VS Code: prompt rewrites, three next prompts, a read-only Verify scout, a turn countdown and new-session wipes.",
-  "version": "0.2.0",
+  "name": "agent-mods",
+  "displayName": "Agent Mods — Copilot & Claude Code",
+  "description": "Prompt rewrites, three next prompts, a read-only Verify scout, a turn countdown and new-session wipes around GitHub Copilot Chat and Claude Code. A port of claude-mods.",
+  "version": "0.3.0",
   "publisher": "orfila-antoine",
   "author": {
     "name": "Antoine Orfila"
@@ -22,11 +22,16 @@
     "Other"
   ],
   "keywords": [
+    "copilot",
+    "github copilot",
     "claude",
     "claude code",
-    "prompt",
     "agent",
-    "eta"
+    "prompt",
+    "prompt engineering",
+    "eta",
+    "chat",
+    "hooks"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -36,134 +41,134 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "claudeMods",
-          "title": "Claude Mods",
+          "id": "agentMods",
+          "title": "Agent Mods",
           "icon": "media/activity.svg"
         }
       ]
     },
     "views": {
-      "claudeMods": [
+      "agentMods": [
         {
           "type": "webview",
-          "id": "claudeMods.backstage",
+          "id": "agentMods.backstage",
           "name": "Backstage"
         }
       ]
     },
     "commands": [
       {
-        "command": "claudeMods.rewrite",
+        "command": "agentMods.rewrite",
         "title": "Rewrite prompt (✨✏️)",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.refine",
+        "command": "agentMods.refine",
         "title": "Refine prompt…",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.writePrompt",
+        "command": "agentMods.writePrompt",
         "title": "Write prompt…",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.verify",
+        "command": "agentMods.verify",
         "title": "Verify (read-only scout)",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.refute",
+        "command": "agentMods.refute",
         "title": "Refute a sentence…",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.undo",
+        "command": "agentMods.undo",
         "title": "Undo prompt rewrite",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.handoff",
+        "command": "agentMods.handoff",
         "title": "Handoff → new chat",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.suggest",
+        "command": "agentMods.suggest",
         "title": "Suggest three next prompts",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.sendSuggestion1",
+        "command": "agentMods.sendSuggestion1",
         "title": "Use suggested prompt 1",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.sendSuggestion2",
+        "command": "agentMods.sendSuggestion2",
         "title": "Use suggested prompt 2",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.sendSuggestion3",
+        "command": "agentMods.sendSuggestion3",
         "title": "Use suggested prompt 3",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.useNext",
+        "command": "agentMods.useNext",
         "title": "Use the Next: step",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.wipe",
+        "command": "agentMods.wipe",
         "title": "Play a wipe…",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.installCuesHook",
+        "command": "agentMods.installCuesHook",
         "title": "Install the cues hook (Next: line, option consequences)",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.uninstallCuesHook",
+        "command": "agentMods.uninstallCuesHook",
         "title": "Uninstall the cues hook",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       },
       {
-        "command": "claudeMods.showSession",
+        "command": "agentMods.showSession",
         "title": "Show the followed session",
-        "category": "Claude Mods"
+        "category": "Agent Mods"
       }
     ],
     "keybindings": [
       {
-        "command": "claudeMods.rewrite",
+        "command": "agentMods.rewrite",
         "key": "ctrl+alt+r",
         "mac": "cmd+alt+r"
       },
       {
-        "command": "claudeMods.verify",
+        "command": "agentMods.verify",
         "key": "ctrl+alt+v",
         "mac": "cmd+alt+v"
       },
       {
-        "command": "claudeMods.sendSuggestion1",
+        "command": "agentMods.sendSuggestion1",
         "key": "ctrl+alt+1",
         "mac": "cmd+alt+1"
       },
       {
-        "command": "claudeMods.sendSuggestion2",
+        "command": "agentMods.sendSuggestion2",
         "key": "ctrl+alt+2",
         "mac": "cmd+alt+2"
       },
       {
-        "command": "claudeMods.sendSuggestion3",
+        "command": "agentMods.sendSuggestion3",
         "key": "ctrl+alt+3",
         "mac": "cmd+alt+3"
       }
     ],
     "configuration": {
-      "title": "Claude Mods",
+      "title": "Agent Mods",
       "properties": {
-        "claudeMods.backend": {
+        "agentMods.backend": {
           "type": "string",
           "enum": [
             "auto",
@@ -178,27 +183,27 @@
           "default": "auto",
           "description": "Where backstage and eta-band send their model calls."
         },
-        "claudeMods.claudePath": {
+        "agentMods.claudePath": {
           "type": "string",
           "default": "claude",
           "description": "Path of the claude CLI."
         },
-        "claudeMods.models.writer": {
+        "agentMods.models.writer": {
           "type": "string",
           "default": "opus",
           "description": "Model for rewrites, next prompts and the weakest-claim pick: a part of the Copilot model name or family (e.g. opus, gpt-5), or a claude CLI alias. With no Copilot match, a Claude model, else the first one."
         },
-        "claudeMods.models.scout": {
+        "agentMods.models.scout": {
           "type": "string",
           "default": "haiku",
           "description": "Model for the read-only Verify scout and the eta-band meanwhile line (same matching as the writer)."
         },
-        "claudeMods.transcriptsDir": {
+        "agentMods.transcriptsDir": {
           "type": "string",
           "default": "",
           "description": "Folder of Claude Code transcripts. Empty: $CLAUDE_CONFIG_DIR/projects or ~/.claude/projects."
         },
-        "claudeMods.sessionScope": {
+        "agentMods.sessionScope": {
           "type": "string",
           "enum": [
             "workspace",
@@ -207,7 +212,7 @@
           "default": "workspace",
           "description": "Follow the latest Copilot or Claude Code session of this workspace's folders, or the latest one anywhere (Copilot Chat sessions are always this window's)."
         },
-        "claudeMods.insertMode": {
+        "agentMods.insertMode": {
           "type": "string",
           "enum": [
             "chat",
@@ -220,32 +225,32 @@
           "default": "chat",
           "description": "Where a rewritten or suggested prompt goes."
         },
-        "claudeMods.contextWindow": {
+        "agentMods.contextWindow": {
           "type": "number",
           "default": 0,
           "description": "Context window in tokens for the handoff gauge. 0: 1,000,000 for a [1m] model, otherwise 200,000."
         },
-        "claudeMods.backstage.suggestions": {
+        "agentMods.backstage.suggestions": {
           "type": "boolean",
           "default": true,
           "description": "After every answer, ask the writer model for three next prompts (one model call per answer)."
         },
-        "claudeMods.eta.enabled": {
+        "agentMods.eta.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Show the time left in the turn in the status bar."
         },
-        "claudeMods.eta.meanwhile": {
+        "agentMods.eta.meanwhile": {
           "type": "boolean",
           "default": true,
           "description": "Ask the scout model for an open bead from .beads/issues.jsonl that fits the time left (at most once per duration range every 30 minutes)."
         },
-        "claudeMods.cues.enabled": {
+        "agentMods.cues.enabled": {
           "type": "boolean",
           "default": true,
           "description": "Show the Next: step, the start-of-session line and sparks on git push; the Copilot hooks also carry the cues context while this is on."
         },
-        "claudeMods.wipe.effect": {
+        "agentMods.wipe.effect": {
           "type": "string",
           "enum": [
             "random",
@@ -273,9 +278,20 @@
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/vscode": "~1.95.0",
-    "@vscode/vsce": "^3.2.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.24.0",
+    "ovsx": "^1.4.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
-  }
+  },
+  "homepage": "https://github.com/Orfila-antoine/vscode-mods#readme",
+  "bugs": {
+    "url": "https://github.com/Orfila-antoine/vscode-mods/issues"
+  },
+  "galleryBanner": {
+    "color": "#201a2e",
+    "theme": "dark"
+  },
+  "pricing": "Free",
+  "qna": false
 }

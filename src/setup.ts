@@ -6,11 +6,11 @@ import { installHook, isHookInstalled, settingsPath, uninstallHook } from './mod
 const DECLINED_KEY = 'copilotHooks.declined'
 const COPILOT_CHAT = 'GitHub.copilot-chat'
 
-const cuesEnabled = () => vscode.workspace.getConfiguration('claudeMods').get<boolean>('cues.enabled') !== false
+const cuesEnabled = () => vscode.workspace.getConfiguration('agentMods').get<boolean>('cues.enabled') !== false
 
 function warnIfHooksOff() {
   if (vscode.workspace.getConfiguration('chat').get<boolean>('useHooks') === false) {
-    void vscode.window.showWarningMessage('Chat hooks are turned off (chat.useHooks): Copilot will not write the transcript Claude Mods follows.', 'Open setting').then(choice => {
+    void vscode.window.showWarningMessage('Chat hooks are turned off (chat.useHooks): Copilot will not write the transcript Agent Mods follows.', 'Open setting').then(choice => {
       if (choice) void vscode.commands.executeCommand('workbench.action.openSettings', 'chat.useHooks')
     })
   }
@@ -26,7 +26,7 @@ export async function offerCopilotHooks(context: vscode.ExtensionContext) {
     return warnIfHooksOff()
   }
   const choice = await vscode.window.showInformationMessage(
-    'Follow your Copilot Chat sessions in Claude Mods?',
+    'Follow your Copilot Chat sessions in Agent Mods?',
     {
       detail: `Copilot writes a live transcript of a chat only while chat hooks are set. This adds ${hookFilePath()}: hooks that just exit${cuesEnabled() ? ', plus the cues (a Next: line, option consequences) as session context' : ''}.`,
     },
@@ -69,7 +69,7 @@ export async function setupHooks() {
       picked: claude || cuesEnabled(),
     },
   ]
-  const chosen = await vscode.window.showQuickPick(items, { canPickMany: true, title: 'Claude Mods: hooks to install', ignoreFocusOut: true })
+  const chosen = await vscode.window.showQuickPick(items, { canPickMany: true, title: 'Agent Mods: hooks to install', ignoreFocusOut: true })
   if (!chosen) return
   const ids = new Set(chosen.map(item => item.id))
   if (ids.has('copilot')) await installCopilot()
@@ -85,7 +85,7 @@ export async function setupHooks() {
 export async function removeHooks() {
   try {
     await Promise.all([removeHookFile(), uninstallHook()])
-    void vscode.window.showInformationMessage('Claude Mods hooks removed (Copilot and Claude Code).')
+    void vscode.window.showInformationMessage('Agent Mods hooks removed (Copilot and Claude Code).')
   } catch (error) {
     void vscode.window.showErrorMessage(`Could not remove the hooks: ${String(error)}`)
   }

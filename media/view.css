@@ -86,12 +86,13 @@ pre.matrix b { font-weight: normal; color: var(--vscode-foreground); }
 .eta { font-family: var(--vscode-editor-font-family); font-size: 12px; margin: 8px 0; }
 .eta .main.normal { color: var(--vscode-charts-green); }
 .eta .main.late { color: var(--vscode-charts-yellow); }
-.eta .agent { display: grid; grid-template-columns: 14px minmax(0, 2fr) minmax(0, 1.4fr) auto auto; gap: 6px; padding-left: 8px; }
+.eta .agent { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 6px; padding-left: 8px; margin-top: 2px; }
+.eta .agent .detail { grid-column: 2 / 4; font-size: 11px; }
 .eta .agent span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eta .agent.running .mark { color: var(--vscode-charts-green); }
 .eta .agent.failed .mark { color: var(--vscode-charts-red); }
 .eta .agent.done { opacity: 0.7; }
-.eta .detail, .eta .model { color: var(--vscode-descriptionForeground); }
+.eta .detail { color: var(--vscode-descriptionForeground); }
 .eta .meanwhile { padding-left: 8px; color: var(--vscode-charts-purple); }
 
 footer { margin-top: 10px; display: flex; gap: 4px; }

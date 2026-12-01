@@ -45,6 +45,12 @@ describe('cues hook', () => {
     expect(withoutHook(installed)).toEqual(settings)
   })
 
+  test('the cues hook of version 0.1 is still recognised and removed', () => {
+    const legacy = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: "printf '%s' 'x' # claude-mods:cues" }] }] } }
+    expect(hasHook(legacy)).toBe(true)
+    expect(withoutHook(legacy)).toEqual({})
+  })
+
   test('removing the only hook removes the empty hooks block', () => {
     expect(withoutHook(withHook({}))).toEqual({})
   })

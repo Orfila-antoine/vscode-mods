@@ -1,0 +1,72 @@
+# Publishes a tagged version to the VS Code Marketplace (Trusted Publishing, no secret), to
+# Open VSX when the OVSX_PAT secret is set, and as a GitHub release with the VSIX attached.
+#
+# One-time setup:
+# - Marketplace: publisher "orfila-antoine" > Trusted Publishing > Create, with owner
+#   Orfila-antoine, repository vscode-mods, workflow publish.yml, no environment. A private
+#   repository must run this workflow within 48 hours of creating the policy.
+# - Open VSX (optional): create the "orfila-antoine" namespace, then add the token as the
+#   OVSX_PAT repository secret.
+#
+# Release: bump "version" in package.json and CHANGELOG.md, commit, then
+#   git tag v<version> && git push origin v<version>
+
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Check that the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Typecheck, test and package
+        run: npm run package
+
+      - name: Locate the VSIX
+        id: vsix
+        run: echo "path=$(ls *.vsix | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to the VS Code Marketplace
+        run: npx vsce publish --oidc --skip-duplicate --packagePath "${{ steps.vsix.outputs.path }}"
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        if: env.OVSX_PAT != ''
+        run: npx ovsx publish "${{ steps.vsix.outputs.path }}" --skip-duplicate
+
+      - name: Create the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
+          gh release create "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --title "$GITHUB_REF_NAME" --notes "${notes:-See CHANGELOG.md}" --verify-tag

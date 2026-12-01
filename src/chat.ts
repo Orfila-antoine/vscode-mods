@@ -5,7 +5,7 @@ import * as vscode from 'vscode'
  * input but not read it, and nothing here ever presses Enter.
  */
 export async function fillChat(text: string, options: { newChat?: boolean } = {}): Promise<'chat' | 'clipboard'> {
-  const mode = vscode.workspace.getConfiguration('claudeMods').get<string>('insertMode')
+  const mode = vscode.workspace.getConfiguration('agentMods').get<string>('insertMode')
   if (mode !== 'clipboard') {
     try {
       if (options.newChat) await vscode.commands.executeCommand('workbench.action.chat.newChat')

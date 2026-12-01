@@ -9,7 +9,7 @@ import { CUES } from '../mods/cues/hook'
 // events the mods follow, and optionally the cues as SessionStart context. It lives in the
 // user-level Copilot hooks folder, read by VS Code chat, the Agents window and Copilot CLI.
 
-export const HOOK_FILE = 'claude-mods.json'
+export const HOOK_FILE = 'agent-mods.json'
 const FLUSH_EVENTS = ['userPromptSubmitted', 'postToolUse', 'postToolUseFailure', 'subagentStart', 'subagentStop', 'agentStop'] as const
 
 type Command = { type: 'command'; command: string; bash?: string; powershell?: string; timeoutSec: number }
@@ -48,6 +48,7 @@ export async function readHookState(file = hookFilePath()): Promise<HookState> {
 
 export async function installHookFile(withCues: boolean, file = hookFilePath()) {
   await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.rm(path.join(path.dirname(file), 'claude-mods.json'), { force: true })
   const temp = `${file}.tmp`
   await fs.writeFile(temp, `${JSON.stringify(buildHookFile(withCues), null, 2)}\n`, 'utf8')
   await fs.rename(temp, file)
@@ -55,4 +56,6 @@ export async function installHookFile(withCues: boolean, file = hookFilePath()) 
 
 export async function removeHookFile(file = hookFilePath()) {
   await fs.rm(file, { force: true })
+  // The file of version 0.2, when the extension was called Claude Mods.
+  await fs.rm(path.join(path.dirname(file), 'claude-mods.json'), { force: true })
 }

@@ -17,7 +17,7 @@ export interface Backend {
   scout(options: ScoutOptions): Promise<Completion>
 }
 
-const config = () => vscode.workspace.getConfiguration('claudeMods')
+const config = () => vscode.workspace.getConfiguration('agentMods')
 const modelOf = (role: Role) => config().get<string>(role === 'writer' ? 'models.writer' : 'models.scout') || (role === 'writer' ? 'opus' : 'haiku')
 const failure = (reason: string): Completion => ({ ok: false, reason })
 
@@ -60,7 +60,7 @@ function run(args: string[], input: string, cwd: string | undefined, timeoutMs: 
 }
 
 async function withPromptFile<T>(text: string, work: (file: string) => Promise<T>): Promise<T> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'claude-mods-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-mods-'))
   const file = path.join(dir, 'system.md')
   await fs.writeFile(file, text, 'utf8')
   try {
@@ -142,7 +142,7 @@ export const vscodeLm: Backend = {
     const { token, done } = withTimeout(timeoutMs)
     try {
       const messages = [vscode.LanguageModelChatMessage.User(system ? `${system}\n\n---\n\n${prompt}` : prompt)]
-      const { text } = await collect(await model.sendRequest(messages, { justification: 'Claude Mods rewrites prompts and suggests next steps.' }, token))
+      const { text } = await collect(await model.sendRequest(messages, { justification: 'Agent Mods rewrites prompts and suggests next steps.' }, token))
       return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure('empty answer')
     } catch (error) {
       return failure(token.isCancellationRequested ? 'timed out' : reasonOf(error))
@@ -161,7 +161,7 @@ export const vscodeLm: Backend = {
         const { text, calls } = await collect(
           await model.sendRequest(
             final ? [...messages, vscode.LanguageModelChatMessage.User('Stop calling tools and give your verdict now.')] : messages,
-            { justification: 'Claude Mods verifies a claim, read-only.', tools: final ? [] : SCOUT_TOOLS },
+            { justification: 'Agent Mods verifies a claim, read-only.', tools: final ? [] : SCOUT_TOOLS },
             token,
           ),
         )

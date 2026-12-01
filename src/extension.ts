@@ -55,7 +55,7 @@ export function activate(context: vscode.ExtensionContext) {
       case 'useNext':
         return cues.useNext()
       case 'wipe':
-        return vscode.commands.executeCommand('claudeMods.wipe')
+        return vscode.commands.executeCommand('agentMods.wipe')
       case 'dismissVerdict':
         return store.set({ verdict: null })
     }
@@ -73,38 +73,38 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.window.registerWebviewViewProvider(BackstagePanel.id, panel, { webviewOptions: { retainContextWhenHidden: true } }),
     watcher.onSession(({ file, producer, previous, isNew }) => {
       store.set({ session: sessionLabel(file, producer) })
-      const effect = vscode.workspace.getConfiguration('claudeMods').get<string>('wipe.effect') ?? 'random'
+      const effect = vscode.workspace.getConfiguration('agentMods').get<string>('wipe.effect') ?? 'random'
       if (isNew && previous && effect !== 'off' && panel.isVisible) wipe(previous, effect)
     }),
     vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('claudeMods.claudePath') || event.affectsConfiguration('claudeMods.backend')) resetCliCheck()
-      if (event.affectsConfiguration('claudeMods')) eta.render()
-      if (event.affectsConfiguration('claudeMods.cues.enabled')) void offerCopilotHooks(context)
+      if (event.affectsConfiguration('agentMods.claudePath') || event.affectsConfiguration('agentMods.backend')) resetCliCheck()
+      if (event.affectsConfiguration('agentMods')) eta.render()
+      if (event.affectsConfiguration('agentMods.cues.enabled')) void offerCopilotHooks(context)
     }),
-    vscode.commands.registerCommand('claudeMods.rewrite', () => backstage.rewrite()),
-    vscode.commands.registerCommand('claudeMods.refine', () => backstage.refine()),
-    vscode.commands.registerCommand('claudeMods.writePrompt', () => backstage.writePrompt()),
-    vscode.commands.registerCommand('claudeMods.verify', () => backstage.verify()),
-    vscode.commands.registerCommand('claudeMods.refute', () => backstage.refute()),
-    vscode.commands.registerCommand('claudeMods.undo', () => backstage.undoWrite()),
-    vscode.commands.registerCommand('claudeMods.handoff', () => backstage.handoff()),
-    vscode.commands.registerCommand('claudeMods.suggest', () => backstage.suggest()),
-    vscode.commands.registerCommand('claudeMods.sendSuggestion1', () => backstage.useSuggestion(0)),
-    vscode.commands.registerCommand('claudeMods.sendSuggestion2', () => backstage.useSuggestion(1)),
-    vscode.commands.registerCommand('claudeMods.sendSuggestion3', () => backstage.useSuggestion(2)),
-    vscode.commands.registerCommand('claudeMods.useNext', () => cues.useNext()),
-    vscode.commands.registerCommand('claudeMods.setupHooks', () => setupHooks()),
-    vscode.commands.registerCommand('claudeMods.removeHooks', () => removeHooks()),
-    vscode.commands.registerCommand('claudeMods.wipe', async () => {
+    vscode.commands.registerCommand('agentMods.rewrite', () => backstage.rewrite()),
+    vscode.commands.registerCommand('agentMods.refine', () => backstage.refine()),
+    vscode.commands.registerCommand('agentMods.writePrompt', () => backstage.writePrompt()),
+    vscode.commands.registerCommand('agentMods.verify', () => backstage.verify()),
+    vscode.commands.registerCommand('agentMods.refute', () => backstage.refute()),
+    vscode.commands.registerCommand('agentMods.undo', () => backstage.undoWrite()),
+    vscode.commands.registerCommand('agentMods.handoff', () => backstage.handoff()),
+    vscode.commands.registerCommand('agentMods.suggest', () => backstage.suggest()),
+    vscode.commands.registerCommand('agentMods.sendSuggestion1', () => backstage.useSuggestion(0)),
+    vscode.commands.registerCommand('agentMods.sendSuggestion2', () => backstage.useSuggestion(1)),
+    vscode.commands.registerCommand('agentMods.sendSuggestion3', () => backstage.useSuggestion(2)),
+    vscode.commands.registerCommand('agentMods.useNext', () => cues.useNext()),
+    vscode.commands.registerCommand('agentMods.setupHooks', () => setupHooks()),
+    vscode.commands.registerCommand('agentMods.removeHooks', () => removeHooks()),
+    vscode.commands.registerCommand('agentMods.wipe', async () => {
       const effect = await vscode.window.showQuickPick(['random', ...EFFECT_NAMES], { title: 'Play a wipe (nothing is cleared)' })
       if (!effect) return
-      await vscode.commands.executeCommand('claudeMods.backstage.focus')
+      await vscode.commands.executeCommand('agentMods.backstage.focus')
       setTimeout(() => wipe(watcher.model, effect), 150)
     }),
-    vscode.commands.registerCommand('claudeMods.showSession', () => {
+    vscode.commands.registerCommand('agentMods.showSession', () => {
       const file = watcher.file
       void vscode.window.showInformationMessage(
-        file ? `Following ${watcher.producer ? PRODUCERS[watcher.producer] : ''}: ${file}` : `No session found: Claude Code transcripts under ${transcriptsRoot()}, Copilot transcripts need the Copilot hooks ("Claude Mods: Set up hooks").`,
+        file ? `Following ${watcher.producer ? PRODUCERS[watcher.producer] : ''}: ${file}` : `No session found: Claude Code transcripts under ${transcriptsRoot()}, Copilot transcripts need the Copilot hooks ("Agent Mods: Set up hooks").`,
       )
     }),
   )

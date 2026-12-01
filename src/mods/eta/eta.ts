@@ -56,7 +56,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** eta-band: the time left in the turn and per sub-agent, learnt from your own history. */
 export class Eta implements vscode.Disposable {
-  private readonly item = vscode.window.createStatusBarItem('claudeMods.eta', vscode.StatusBarAlignment.Left, 100)
+  private readonly item = vscode.window.createStatusBarItem('agentMods.eta', vscode.StatusBarAlignment.Left, 100)
   private readonly disposables: vscode.Disposable[] = [this.item]
   private main: Main | null = null
   private readonly runs = new Map<string, Run>()
@@ -69,8 +69,8 @@ export class Eta implements vscode.Disposable {
     private readonly watcher: TranscriptWatcher,
     private readonly context: vscode.ExtensionContext,
   ) {
-    this.item.name = 'Claude Mods: time left'
-    this.item.command = 'claudeMods.backstage.focus'
+    this.item.name = 'Agent Mods: time left'
+    this.item.command = 'agentMods.backstage.focus'
     this.disposables.push(
       watcher.onSession(({ model }) => {
         this.main = null
@@ -242,7 +242,7 @@ export class Eta implements vscode.Disposable {
   }
 
   private meanwhile(remS: number | null, now: number): string | null {
-    if (remS === null || !vscode.workspace.getConfiguration('claudeMods').get<boolean>('eta.meanwhile')) return null
+    if (remS === null || !vscode.workspace.getConfiguration('agentMods').get<boolean>('eta.meanwhile')) return null
     const bucket = bucketOf(remS)
     const root = this.watcher.model?.cwd ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
     if (!bucket || !root) return null
@@ -289,7 +289,7 @@ export class Eta implements vscode.Disposable {
   }
 
   render() {
-    const isEnabled = vscode.workspace.getConfiguration('claudeMods').get<boolean>('eta.enabled') !== false
+    const isEnabled = vscode.workspace.getConfiguration('agentMods').get<boolean>('eta.enabled') !== false
     const result = isEnabled ? this.view(Date.now()) : null
     this.store.set({ eta: result?.view ?? null })
     if (!result) {

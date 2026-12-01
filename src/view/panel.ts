@@ -8,7 +8,7 @@ export type ActionHandler = (action: Action, arg: string | undefined) => unknown
 
 /** The Backstage webview: the button band, the draft, the three next prompts, the eta band, the wipes. */
 export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Disposable {
-  static readonly id = 'claudeMods.backstage'
+  static readonly id = 'agentMods.backstage'
   private view: vscode.WebviewView | undefined
   private readonly disposables: vscode.Disposable[] = []
 
@@ -49,7 +49,7 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Dispos
       } else if (message.type === 'draft') this.onDraft(message.text)
       else if (message.type === 'action') {
         if (message.draft !== undefined) this.onDraft(message.draft)
-        void Promise.resolve(this.onAction(message.action, message.arg)).catch(error => void vscode.window.showErrorMessage(`Claude Mods: ${String(error)}`))
+        void Promise.resolve(this.onAction(message.action, message.arg)).catch(error => void vscode.window.showErrorMessage(`Agent Mods: ${String(error)}`))
       }
     }, undefined, this.disposables)
     view.onDidDispose(() => (this.view = undefined), undefined, this.disposables)

@@ -54,7 +54,7 @@ export class Backstage implements vscode.Disposable {
 
   private refreshGauge() {
     const model = this.model
-    const configured = vscode.workspace.getConfiguration('claudeMods').get<number>('contextWindow') ?? 0
+    const configured = vscode.workspace.getConfiguration('agentMods').get<number>('contextWindow') ?? 0
     const window = configured > 0 ? configured : (model?.tokenLimit ?? (model?.model?.includes('[1m]') ? 1_000_000 : 200_000))
     const percent = model ? Math.min(100, Math.round((model.contextTokens / window) * 100)) : 0
     const isWorking = model?.isWorking ?? false
@@ -68,7 +68,7 @@ export class Backstage implements vscode.Disposable {
     // A resumed session gets its three next prompts back, from the cache when nothing changed.
     const last = model.messages.at(-1)
     if (isNew || model.isWorking || last?.role !== 'assistant') return
-    if (!vscode.workspace.getConfiguration('claudeMods').get<boolean>('backstage.suggestions')) return
+    if (!vscode.workspace.getConfiguration('agentMods').get<boolean>('backstage.suggestions')) return
     const key = `suggestions:${this.watcher.file}`
     const cached = this.context.workspaceState.get<{ count: number; lines: string[] }>(key)
     if (cached && cached.count === model.messages.length) return this.store.set({ suggestions: cached.lines })
@@ -82,7 +82,7 @@ export class Backstage implements vscode.Disposable {
       if (Date.now() - this.handoffArmedAt < HANDOFF_ARMED_MS) return this.carry()
       return
     }
-    if (vscode.workspace.getConfiguration('claudeMods').get<boolean>('backstage.suggestions')) await this.suggest(answer)
+    if (vscode.workspace.getConfiguration('agentMods').get<boolean>('backstage.suggestions')) await this.suggest(answer)
   }
 
   async suggest(answer = this.model?.lastAnswer ?? '') {
@@ -102,7 +102,7 @@ export class Backstage implements vscode.Disposable {
     if (lines.length > 0 && this.model) {
       void this.context.workspaceState.update(`suggestions:${this.watcher.file}`, { count: this.model.messages.length, lines })
     }
-    if (!reply.ok) console.warn(`[claude-mods] suggestions failed: ${reply.reason}`)
+    if (!reply.ok) console.warn(`[agent-mods] suggestions failed: ${reply.reason}`)
   }
 
   async useSuggestion(index: number) {
@@ -145,7 +145,7 @@ export class Backstage implements vscode.Disposable {
 
   private async draftOrAsk(required: boolean): Promise<string | null> {
     if (this.store.draft.trim() || !required) return this.store.draft
-    const typed = await vscode.window.showInputBox({ title: 'Claude Mods', prompt: 'The draft to rewrite', ignoreFocusOut: true })
+    const typed = await vscode.window.showInputBox({ title: 'Agent Mods', prompt: 'The draft to rewrite', ignoreFocusOut: true })
     if (!typed?.trim()) return null
     this.store.setDraft(typed)
     return typed
