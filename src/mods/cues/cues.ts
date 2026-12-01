@@ -3,6 +3,7 @@ import * as path from 'node:path'
 import * as vscode from 'vscode'
 
 import { fillChat, toast } from '../../chat'
+import { isOn } from '../../features'
 import type { Store } from '../../store'
 import type { SessionChange, TranscriptWatcher } from '../../transcript/watcher'
 import { isoWeek, nextStepOf, startLine, weeksInARow } from './logic'
@@ -10,13 +11,12 @@ import { isoWeek, nextStepOf, startLine, weeksInARow } from './logic'
 const START_LINE_MS = 20_000
 const PUSH_MS = 3_000
 
-const enabled = () => vscode.workspace.getConfiguration('agentMods').get<boolean>('cues.enabled') !== false
-
 /** cues: the Next: step under the prompt, a start-of-session line, sparks on git push. */
 export class Cues implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem('agentMods.next', vscode.StatusBarAlignment.Left, 99)
   private readonly disposables: vscode.Disposable[] = [this.item]
   private next: string | null = null
+  private startLine: string | null = null
   private flash: { text: string; until: number } | null = null
   private flashTimer: NodeJS.Timeout | undefined
   private noticed = new Set<string>()
@@ -31,10 +31,9 @@ export class Cues implements vscode.Disposable {
     this.disposables.push(
       watcher.onSession(change => void this.onSession(change)),
       watcher.onEvents(events => {
-        if (!enabled()) return
         for (const event of events) {
           if (event.kind === 'turnComplete' && !event.isAborted && !event.turn.isNotification) this.setNext(nextStepOf(event.turn.answer))
-          if (event.kind === 'push') this.onPush(event.label)
+          if (event.kind === 'push' && isOn('cues.pushSparks')) this.onPush(event.label)
         }
       }),
       watcher.onChange(() => this.render()),
@@ -48,7 +47,12 @@ export class Cues implements vscode.Disposable {
 
   private setNext(step: string | null) {
     this.next = step
-    this.store.set({ next: step })
+    this.store.set({ next: isOn('cues.next') ? step : null })
+    this.render()
+  }
+
+  onFeaturesChanged() {
+    this.store.set({ next: isOn('cues.next') ? this.next : null, startLine: isOn('cues.startLine') ? this.startLine : null })
     this.render()
   }
 
@@ -63,14 +67,13 @@ export class Cues implements vscode.Disposable {
   }
 
   private render() {
-    if (!enabled()) return this.item.hide()
     if (this.flash && this.flash.until > Date.now()) {
       this.item.text = this.flash.text
       this.item.tooltip = undefined
       return this.item.show()
     }
     const isWorking = this.watcher.model?.isWorking ?? false
-    if (!this.next || isWorking) return this.item.hide()
+    if (!this.next || isWorking || !isOn('cues.next')) return this.item.hide()
     this.item.text = `$(arrow-right) next: ${this.next}`
     this.item.tooltip = 'Put this step in the chat input'
     this.item.show()
@@ -82,6 +85,7 @@ export class Cues implements vscode.Disposable {
   }
 
   async useNext() {
+    if (!isOn('cues.next')) return toast('The Next: step is off (agentMods.cues.next).')
     if (!this.next) return toast('No Next: step yet. Run "Agent Mods: Set up hooks" so the agent ends each answer with one.')
     await fillChat(this.next)
   }
@@ -89,7 +93,7 @@ export class Cues implements vscode.Disposable {
   private async onSession({ model, file }: SessionChange) {
     const last = model.lastAnswer
     this.setNext(last ? nextStepOf(last) : null)
-    if (!enabled() || this.noticed.has(file)) return
+    if (!isOn('cues.startLine') || this.noticed.has(file)) return
     this.noticed.add(file)
     const now = Date.now()
     const stored = this.context.globalState.get<unknown>('cues.weeks')
@@ -100,7 +104,8 @@ export class Cues implements vscode.Disposable {
     const root = model.cwd ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
     const beads = root ? await fs.readFile(path.join(root, '.beads', 'issues.jsonl'), 'utf8').catch(() => '') : ''
     const line = [streak >= 2 ? `Week ${streak} in a row, rest days are free.` : null, beads ? startLine(beads) : null].filter(Boolean).join('  ')
-    this.store.set({ startLine: line || null })
+    this.startLine = line || null
+    this.store.set({ startLine: this.startLine })
     if (line) this.showFor(`$(calendar) ${line}`, START_LINE_MS)
   }
 }

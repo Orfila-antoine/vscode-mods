@@ -136,135 +136,327 @@
         "command": "agentMods.showSession",
         "title": "Show the followed session",
         "category": "Agent Mods"
+      },
+      {
+        "command": "agentMods.features",
+        "title": "Turn features on or off…",
+        "category": "Agent Mods",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "agentMods.openSettings",
+        "title": "Open settings",
+        "category": "Agent Mods",
+        "icon": "$(gear)"
       }
     ],
     "keybindings": [
       {
         "command": "agentMods.rewrite",
         "key": "ctrl+alt+r",
-        "mac": "cmd+alt+r"
+        "mac": "cmd+alt+r",
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
       },
       {
         "command": "agentMods.verify",
         "key": "ctrl+alt+v",
-        "mac": "cmd+alt+v"
+        "mac": "cmd+alt+v",
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify"
       },
       {
         "command": "agentMods.sendSuggestion1",
         "key": "ctrl+alt+1",
-        "mac": "cmd+alt+1"
+        "mac": "cmd+alt+1",
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
       },
       {
         "command": "agentMods.sendSuggestion2",
         "key": "ctrl+alt+2",
-        "mac": "cmd+alt+2"
+        "mac": "cmd+alt+2",
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
       },
       {
         "command": "agentMods.sendSuggestion3",
         "key": "ctrl+alt+3",
-        "mac": "cmd+alt+3"
+        "mac": "cmd+alt+3",
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
       }
     ],
-    "configuration": {
-      "title": "Agent Mods",
-      "properties": {
-        "agentMods.backend": {
-          "type": "string",
-          "enum": [
-            "auto",
-            "claude-cli",
-            "vscode-lm"
-          ],
-          "enumDescriptions": [
-            "Copilot (any VS Code language model) when one is available, otherwise the claude CLI",
-            "The claude CLI (claude -p) on your Claude account",
-            "Copilot, or another VS Code language model provider"
-          ],
-          "default": "auto",
-          "description": "Where backstage and eta-band send their model calls."
-        },
-        "agentMods.claudePath": {
-          "type": "string",
-          "default": "claude",
-          "description": "Path of the claude CLI."
-        },
-        "agentMods.models.writer": {
-          "type": "string",
-          "default": "opus",
-          "description": "Model for rewrites, next prompts and the weakest-claim pick: a part of the Copilot model name or family (e.g. opus, gpt-5), or a claude CLI alias. With no Copilot match, a Claude model, else the first one."
-        },
-        "agentMods.models.scout": {
-          "type": "string",
-          "default": "haiku",
-          "description": "Model for the read-only Verify scout and the eta-band meanwhile line (same matching as the writer)."
-        },
-        "agentMods.transcriptsDir": {
-          "type": "string",
-          "default": "",
-          "description": "Folder of Claude Code transcripts. Empty: $CLAUDE_CONFIG_DIR/projects or ~/.claude/projects."
-        },
-        "agentMods.sessionScope": {
-          "type": "string",
-          "enum": [
-            "workspace",
-            "any"
-          ],
-          "default": "workspace",
-          "description": "Follow the latest Copilot or Claude Code session of this workspace's folders, or the latest one anywhere (Copilot Chat sessions are always this window's)."
-        },
-        "agentMods.insertMode": {
-          "type": "string",
-          "enum": [
-            "chat",
-            "clipboard"
-          ],
-          "enumDescriptions": [
-            "Fill the VS Code chat input (nothing is sent: you press Enter)",
-            "Copy to the clipboard"
-          ],
-          "default": "chat",
-          "description": "Where a rewritten or suggested prompt goes."
-        },
-        "agentMods.contextWindow": {
-          "type": "number",
-          "default": 0,
-          "description": "Context window in tokens for the handoff gauge. 0: 1,000,000 for a [1m] model, otherwise 200,000."
-        },
-        "agentMods.backstage.suggestions": {
-          "type": "boolean",
-          "default": true,
-          "description": "After every answer, ask the writer model for three next prompts (one model call per answer)."
-        },
-        "agentMods.eta.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show the time left in the turn in the status bar."
-        },
-        "agentMods.eta.meanwhile": {
-          "type": "boolean",
-          "default": true,
-          "description": "Ask the scout model for an open bead from .beads/issues.jsonl that fits the time left (at most once per duration range every 30 minutes)."
-        },
-        "agentMods.cues.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Show the Next: step, the start-of-session line and sparks on git push; the Copilot hooks also carry the cues context while this is on."
-        },
-        "agentMods.wipe.effect": {
-          "type": "string",
-          "enum": [
-            "random",
-            "blackhole",
-            "fall",
-            "dust",
-            "fade",
-            "tv",
-            "off"
-          ],
-          "default": "random",
-          "description": "The wipe played in the Backstage view when a new Claude Code session starts."
+    "configuration": [
+      {
+        "title": "General",
+        "properties": {
+          "agentMods.backend": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "claude-cli",
+              "vscode-lm"
+            ],
+            "enumDescriptions": [
+              "Copilot (any VS Code language model) when one is available, otherwise the claude CLI",
+              "The claude CLI (claude -p) on your Claude account",
+              "Copilot, or another VS Code language model provider"
+            ],
+            "default": "auto",
+            "description": "Where backstage and eta-band send their model calls.",
+            "order": 0
+          },
+          "agentMods.claudePath": {
+            "type": "string",
+            "default": "claude",
+            "description": "Path of the claude CLI.",
+            "order": 1
+          },
+          "agentMods.models.writer": {
+            "type": "string",
+            "default": "opus",
+            "description": "Model for rewrites, next prompts and the weakest-claim pick: a part of the Copilot model name or family (e.g. opus, gpt-5), or a claude CLI alias. With no Copilot match, a Claude model, else the first one.",
+            "order": 2
+          },
+          "agentMods.models.scout": {
+            "type": "string",
+            "default": "haiku",
+            "description": "Model for the read-only Verify scout and the eta-band meanwhile line (same matching as the writer).",
+            "order": 3
+          },
+          "agentMods.transcriptsDir": {
+            "type": "string",
+            "default": "",
+            "description": "Folder of Claude Code transcripts. Empty: $CLAUDE_CONFIG_DIR/projects or ~/.claude/projects.",
+            "order": 4
+          },
+          "agentMods.sessionScope": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "any"
+            ],
+            "default": "workspace",
+            "description": "Follow the latest Copilot or Claude Code session of this workspace's folders, or the latest one anywhere (Copilot Chat sessions are always this window's).",
+            "order": 5
+          },
+          "agentMods.insertMode": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "clipboard"
+            ],
+            "enumDescriptions": [
+              "Fill the VS Code chat input (nothing is sent: you press Enter)",
+              "Copy to the clipboard"
+            ],
+            "default": "chat",
+            "description": "Where a rewritten or suggested prompt goes.",
+            "order": 6
+          },
+          "agentMods.contextWindow": {
+            "type": "number",
+            "default": 0,
+            "description": "Context window in tokens for the handoff gauge. 0: 1,000,000 for a [1m] model, otherwise 200,000.",
+            "order": 7
+          }
+        }
+      },
+      {
+        "title": "Backstage",
+        "properties": {
+          "agentMods.backstage.enabled": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "markdownDescription": "The Backstage band: turn every backstage feature on or off at once."
+          },
+          "agentMods.backstage.prompts": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "markdownDescription": "`✨✏️` Rewrite, `Refine…`, `Write prompt…` and `Undo`."
+          },
+          "agentMods.backstage.suggestions": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "markdownDescription": "Three next prompts after every answer. One writer model call per answer."
+          },
+          "agentMods.backstage.verify": {
+            "type": "boolean",
+            "default": true,
+            "order": 3,
+            "markdownDescription": "`Verify` and `Refute…`: a read-only scout checks a claim."
+          },
+          "agentMods.backstage.handoff": {
+            "type": "boolean",
+            "default": true,
+            "order": 4,
+            "markdownDescription": "`Handoff → new chat` from 50 % of context."
+          }
+        }
+      },
+      {
+        "title": "Cues",
+        "properties": {
+          "agentMods.cues.enabled": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "markdownDescription": "Every cue: turn them all on or off at once."
+          },
+          "agentMods.cues.next": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "markdownDescription": "The `Next:` step of the last answer, in the status bar and the view."
+          },
+          "agentMods.cues.startLine": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "markdownDescription": "The start-of-session line: weeks in a row, bead to resume."
+          },
+          "agentMods.cues.pushSparks": {
+            "type": "boolean",
+            "default": true,
+            "order": 3,
+            "markdownDescription": "Sparks and `pushed <hash> -> <branch>` after a successful `git push`."
+          },
+          "agentMods.cues.context": {
+            "type": "boolean",
+            "default": true,
+            "order": 4,
+            "markdownDescription": "The cues context in the hooks: the agent ends each answer with a `Next:` line, and question options state their consequence. Changes `~/.copilot/hooks/agent-mods.json`."
+          }
+        }
+      },
+      {
+        "title": "eta-band",
+        "properties": {
+          "agentMods.eta.enabled": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "markdownDescription": "The eta band: turn every eta feature on or off at once."
+          },
+          "agentMods.eta.countdown": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "markdownDescription": "The time left in the turn, in the status bar and the view."
+          },
+          "agentMods.eta.agents": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "markdownDescription": "One line per running sub-agent: its tool, its model, its own countdown."
+          },
+          "agentMods.eta.meanwhile": {
+            "type": "boolean",
+            "default": true,
+            "order": 3,
+            "markdownDescription": "A `meanwhile:` line, one of your open beads that fits the time left. One scout model call per duration range every 30 minutes, only with `.beads/issues.jsonl`."
+          }
+        }
+      },
+      {
+        "title": "Wipe",
+        "properties": {
+          "agentMods.wipe.enabled": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "markdownDescription": "Wipes: turn them on or off."
+          },
+          "agentMods.wipe.onNewSession": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "markdownDescription": "Play a wipe in the Backstage view when a new session starts. `Agent Mods: Play a wipe…` works either way."
+          },
+          "agentMods.wipe.effect": {
+            "type": "string",
+            "enum": [
+              "random",
+              "blackhole",
+              "fall",
+              "dust",
+              "fade",
+              "tv",
+              "off"
+            ],
+            "default": "random",
+            "description": "The effect played: random, or one of the five (\"off\" is the same as turning wipes off).",
+            "order": 2
+          }
         }
       }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "agentMods.rewrite",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.refine",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.writePrompt",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.undo",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.verify",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify"
+        },
+        {
+          "command": "agentMods.refute",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify"
+        },
+        {
+          "command": "agentMods.handoff",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.handoff"
+        },
+        {
+          "command": "agentMods.suggest",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+        },
+        {
+          "command": "agentMods.sendSuggestion1",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+        },
+        {
+          "command": "agentMods.sendSuggestion2",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+        },
+        {
+          "command": "agentMods.sendSuggestion3",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+        },
+        {
+          "command": "agentMods.useNext",
+          "when": "config.agentMods.cues.enabled && config.agentMods.cues.next"
+        },
+        {
+          "command": "agentMods.wipe",
+          "when": "config.agentMods.wipe.enabled"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "agentMods.features",
+          "when": "view == agentMods.backstage",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentMods.openSettings",
+          "when": "view == agentMods.backstage",
+          "group": "navigation@2"
+        }
+      ]
     }
   },
   "scripts": {

@@ -1,12 +1,13 @@
 import * as vscode from 'vscode'
 
+import { isOn } from './features'
 import { hookFilePath, installHookFile, readHookState, removeHookFile } from './hooks/copilot'
 import { installHook, isHookInstalled, settingsPath, uninstallHook } from './mods/cues/hook'
 
 const DECLINED_KEY = 'copilotHooks.declined'
 const COPILOT_CHAT = 'GitHub.copilot-chat'
 
-const cuesEnabled = () => vscode.workspace.getConfiguration('agentMods').get<boolean>('cues.enabled') !== false
+const cuesEnabled = () => isOn('cues.context')
 
 function warnIfHooksOff() {
   if (vscode.workspace.getConfiguration('chat').get<boolean>('useHooks') === false) {
@@ -14,6 +15,12 @@ function warnIfHooksOff() {
       if (choice) void vscode.commands.executeCommand('workbench.action.openSettings', 'chat.useHooks')
     })
   }
+}
+
+/** Keeps an installed hooks file in step with the cues.context switch; installs nothing. */
+export async function syncCopilotHooks() {
+  const state = await readHookState()
+  if (state.installed && state.withCues !== cuesEnabled()) await installHookFile(cuesEnabled()).catch(() => undefined)
 }
 
 /** Offers once to install the Copilot hooks file when Copilot Chat is there and the file is not. */

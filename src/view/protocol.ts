@@ -1,5 +1,7 @@
 // Messages between the extension host and the Backstage webview.
 
+import type { FeatureFlags } from '../featureList'
+
 export type Verdict = { claim: string; line: string; detail: string; kind: 'CONFIRMED' | 'REFUTED' | 'INCONCLUSIVE' | 'ERROR' }
 
 export type EtaAgentView = { mark: '●' | '!' | '✓' | '✗'; name: string; detail: string; model: string; time: string }
@@ -21,6 +23,7 @@ export type ViewState = {
   next: string | null
   startLine: string | null
   eta: EtaView | null
+  features: FeatureFlags | null
 }
 
 export const EMPTY_VIEW: ViewState = {
@@ -39,6 +42,7 @@ export const EMPTY_VIEW: ViewState = {
   next: null,
   startLine: null,
   eta: null,
+  features: null,
 }
 
 export type Action =
@@ -55,6 +59,7 @@ export type Action =
   | 'useNext'
   | 'wipe'
   | 'dismissVerdict'
+  | 'features'
 
 export type HostMessage =
   | { type: 'state'; state: ViewState }

@@ -12,5 +12,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["./*.ts", "../src/mods/wipe/effects.ts", "../src/view/protocol.ts"]
+  "include": ["./*.ts", "../src/mods/wipe/effects.ts", "../src/view/protocol.ts", "../src/featureList.ts"]
 }

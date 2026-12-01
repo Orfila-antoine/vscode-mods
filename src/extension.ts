@@ -1,6 +1,7 @@
 import * as path from 'node:path'
 import * as vscode from 'vscode'
 
+import { flags, isOn, pickFeatures } from './features'
 import { resetCliCheck } from './model/backend'
 import { Backstage } from './mods/backstage/backstage'
 import { Cues } from './mods/cues/cues'
@@ -9,7 +10,7 @@ import { EFFECT_NAMES, screenText } from './mods/wipe/effects'
 import { Store } from './store'
 import type { SessionModel } from './transcript/parse'
 import { TranscriptWatcher, transcriptsRoot, type Producer } from './transcript/watcher'
-import { offerCopilotHooks, removeHooks, setupHooks } from './setup'
+import { offerCopilotHooks, removeHooks, setupHooks, syncCopilotHooks } from './setup'
 import { BackstagePanel } from './view/panel'
 import type { Action } from './view/protocol'
 
@@ -58,9 +59,12 @@ export function activate(context: vscode.ExtensionContext) {
         return vscode.commands.executeCommand('agentMods.wipe')
       case 'dismissVerdict':
         return store.set({ verdict: null })
+      case 'features':
+        return pickFeatures()
     }
   }
 
+  store.set({ features: flags() })
   const panel = new BackstagePanel(context.extensionUri, store, onAction, text => backstage.onDraftEdited(text))
 
   context.subscriptions.push(
@@ -74,12 +78,17 @@ export function activate(context: vscode.ExtensionContext) {
     watcher.onSession(({ file, producer, previous, isNew }) => {
       store.set({ session: sessionLabel(file, producer) })
       const effect = vscode.workspace.getConfiguration('agentMods').get<string>('wipe.effect') ?? 'random'
-      if (isNew && previous && effect !== 'off' && panel.isVisible) wipe(previous, effect)
+      if (isNew && previous && isOn('wipe.onNewSession') && effect !== 'off' && panel.isVisible) wipe(previous, effect)
     }),
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('agentMods.claudePath') || event.affectsConfiguration('agentMods.backend')) resetCliCheck()
-      if (event.affectsConfiguration('agentMods')) eta.render()
-      if (event.affectsConfiguration('agentMods.cues.enabled')) void offerCopilotHooks(context)
+      if (event.affectsConfiguration('agentMods')) {
+        store.set({ features: flags() })
+        backstage.onFeaturesChanged()
+        cues.onFeaturesChanged()
+        eta.render()
+      }
+      if (event.affectsConfiguration('agentMods.cues')) void syncCopilotHooks()
     }),
     vscode.commands.registerCommand('agentMods.rewrite', () => backstage.rewrite()),
     vscode.commands.registerCommand('agentMods.refine', () => backstage.refine()),
@@ -93,6 +102,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('agentMods.sendSuggestion2', () => backstage.useSuggestion(1)),
     vscode.commands.registerCommand('agentMods.sendSuggestion3', () => backstage.useSuggestion(2)),
     vscode.commands.registerCommand('agentMods.useNext', () => cues.useNext()),
+    vscode.commands.registerCommand('agentMods.features', () => pickFeatures()),
+    vscode.commands.registerCommand('agentMods.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
     vscode.commands.registerCommand('agentMods.setupHooks', () => setupHooks()),
     vscode.commands.registerCommand('agentMods.removeHooks', () => removeHooks()),
     vscode.commands.registerCommand('agentMods.wipe', async () => {

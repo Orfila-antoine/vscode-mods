@@ -96,6 +96,31 @@ Week 3 in a row, rest days are free.  Resume: Registration filters
 - `claude-cli`: `claude -p` on your Claude account (`--no-session-persistence`, no tools for the writer, `Read,Grep,Glob` only for the scout), with the same model settings as CLI aliases.
 - `auto` (default): Copilot when VS Code offers a model, otherwise the CLI.
 
+## Turn features on or off
+
+Every feature has its own switch, and every mod a master switch (`agentMods.<mod>.enabled`) that turns all its features off at once while keeping their own settings. All are on by default.
+
+- **The checklist**: the checklist icon at the top of the Backstage view (or **Agent Mods: Turn features on or off…**) lists every feature; uncheck what you do not want.
+- **The Settings editor**: the gear icon opens the extension's settings, grouped as General, Backstage, Cues, eta-band and Wipe.
+- **`settings.json`**, globally or per workspace (a workspace value wins, and the checklist writes where a switch is already set):
+
+```jsonc
+{
+  "agentMods.backstage.suggestions": false, // no model call after every answer
+  "agentMods.eta.meanwhile": false,
+  "agentMods.wipe.enabled": false
+}
+```
+
+| Mod | Switches (`agentMods.…`) |
+|---|---|
+| Backstage | `backstage.enabled`, `backstage.prompts` (rewrite, Refine, Write prompt, Undo), `backstage.suggestions`, `backstage.verify` (Verify, Refute), `backstage.handoff` |
+| Cues | `cues.enabled`, `cues.next`, `cues.startLine`, `cues.pushSparks`, `cues.context` (the cues in the hooks) |
+| eta-band | `eta.enabled`, `eta.countdown`, `eta.agents`, `eta.meanwhile` |
+| Wipe | `wipe.enabled`, `wipe.onNewSession`, `wipe.effect` (`random` or one of the five) |
+
+A feature that is off makes no model call, shows nothing, and its commands leave the Command Palette. Turning `cues.context` off rewrites the installed Copilot hooks file without the cues.
+
 ## Settings
 
 | Setting | Default | |
@@ -104,13 +129,9 @@ Week 3 in a row, rest days are free.  Resume: Registration filters
 | `agentMods.claudePath` | `claude` | Path of the claude CLI |
 | `agentMods.models.writer` / `.scout` | `opus` / `haiku` | Models for each role |
 | `agentMods.insertMode` | `chat` | Fill the chat input, or copy to the clipboard |
-| `agentMods.transcriptsDir` | | Transcripts folder; empty: `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects` |
+| `agentMods.transcriptsDir` | | Claude Code transcripts folder; empty: `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects` |
 | `agentMods.sessionScope` | `workspace` | Follow this workspace's latest session (subfolders and worktrees included), or the latest anywhere; Copilot Chat sessions are always this window's |
 | `agentMods.contextWindow` | `0` | Tokens for the handoff gauge; 0: the limit Copilot reports, else 200,000 (1,000,000 for a `[1m]` model) |
-| `agentMods.backstage.suggestions` | `true` | Three next prompts after every answer |
-| `agentMods.eta.enabled` / `.meanwhile` | `true` | Countdown, and its meanwhile line |
-| `agentMods.cues.enabled` | `true` | Next step, start line, push sparks, and the cues context in the Copilot hooks |
-| `agentMods.wipe.effect` | `random` | Effect on a new session, or `off` |
 
 ## Limits
 

@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import * as vscode from 'vscode'
 
+import { isModOn, isOn } from '../../features'
 import { backend } from '../../model/backend'
 import type { Store } from '../../store'
 import type { AgentRun, SessionEvent, Turn } from '../../transcript/parse'
@@ -223,7 +224,7 @@ export class Eta implements vscode.Disposable {
       line = `working · ${hms(elapsedOf(turn.startedAt, turn.pausedMs))} elapsed`
     }
 
-    const agents: EtaAgentView[] = shown.slice(0, AGENT_ROWS).map(agent => {
+    const agents: EtaAgentView[] = (isOn('eta.agents') ? shown : []).slice(0, AGENT_ROWS).map(agent => {
       const run = this.runOf(agent)
       const activity = this.watcher.activity.get(agent.id)
       const isRunning = agent.endedAt === null
@@ -237,12 +238,13 @@ export class Eta implements vscode.Disposable {
         time: r === null ? `${elapsed} elapsed` : r.overdue ? 'longer than usual' : `${hms(r.p50)} left`,
       }
     })
+    if (!isOn('eta.countdown')) line = null
     if (line === null && agents.length === 0) return null
     return { view: { line: line ?? `${running.length} agent${running.length === 1 ? '' : 's'} running`, tone, agents, meanwhile: this.meanwhile(remS, now) }, remS }
   }
 
   private meanwhile(remS: number | null, now: number): string | null {
-    if (remS === null || !vscode.workspace.getConfiguration('agentMods').get<boolean>('eta.meanwhile')) return null
+    if (remS === null || !isOn('eta.meanwhile')) return null
     const bucket = bucketOf(remS)
     const root = this.watcher.model?.cwd ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
     if (!bucket || !root) return null
@@ -289,8 +291,7 @@ export class Eta implements vscode.Disposable {
   }
 
   render() {
-    const isEnabled = vscode.workspace.getConfiguration('agentMods').get<boolean>('eta.enabled') !== false
-    const result = isEnabled ? this.view(Date.now()) : null
+    const result = isModOn('eta') && (isOn('eta.countdown') || isOn('eta.agents')) ? this.view(Date.now()) : null
     this.store.set({ eta: result?.view ?? null })
     if (!result) {
       this.item.hide()

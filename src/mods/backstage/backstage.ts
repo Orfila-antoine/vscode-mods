@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 
 import { fillChat, toast } from '../../chat'
+import { isOn, type Feature } from '../../features'
 import { backend } from '../../model/backend'
 import type { Store } from '../../store'
 import type { SessionChange, TranscriptWatcher } from '../../transcript/watcher'
@@ -58,7 +59,7 @@ export class Backstage implements vscode.Disposable {
     const window = configured > 0 ? configured : (model?.tokenLimit ?? (model?.model?.includes('[1m]') ? 1_000_000 : 200_000))
     const percent = model ? Math.min(100, Math.round((model.contextTokens / window) * 100)) : 0
     const isWorking = model?.isWorking ?? false
-    this.store.set({ contextPercent: percent, isWorking, showHandoff: percent >= HANDOFF_FROM_PERCENT && !isWorking, handoffSummary: this.handoffSummary !== null })
+    this.store.set({ contextPercent: percent, isWorking, showHandoff: isOn('backstage.handoff') && percent >= HANDOFF_FROM_PERCENT && !isWorking, handoffSummary: this.handoffSummary !== null })
   }
 
   private async onSession({ model, isNew }: SessionChange) {
@@ -68,7 +69,7 @@ export class Backstage implements vscode.Disposable {
     // A resumed session gets its three next prompts back, from the cache when nothing changed.
     const last = model.messages.at(-1)
     if (isNew || model.isWorking || last?.role !== 'assistant') return
-    if (!vscode.workspace.getConfiguration('agentMods').get<boolean>('backstage.suggestions')) return
+    if (!isOn('backstage.suggestions')) return
     const key = `suggestions:${this.watcher.file}`
     const cached = this.context.workspaceState.get<{ count: number; lines: string[] }>(key)
     if (cached && cached.count === model.messages.length) return this.store.set({ suggestions: cached.lines })
@@ -82,10 +83,11 @@ export class Backstage implements vscode.Disposable {
       if (Date.now() - this.handoffArmedAt < HANDOFF_ARMED_MS) return this.carry()
       return
     }
-    if (vscode.workspace.getConfiguration('agentMods').get<boolean>('backstage.suggestions')) await this.suggest(answer)
+    if (isOn('backstage.suggestions')) await this.suggest(answer)
   }
 
   async suggest(answer = this.model?.lastAnswer ?? '') {
+    if (!this.allowed('backstage.suggestions')) return
     if (!answer.trim()) return toast('No answer to suggest from yet')
     const round = ++this.round
     this.store.set({ isSuggesting: true, suggestions: [] })
@@ -106,6 +108,7 @@ export class Backstage implements vscode.Disposable {
   }
 
   async useSuggestion(index: number) {
+    if (!this.allowed('backstage.suggestions')) return
     const line = this.store.state.suggestions[index]
     if (!line) return toast(`No suggestion ${index + 1}`)
     await fillChat(line)
@@ -151,12 +154,31 @@ export class Backstage implements vscode.Disposable {
     return typed
   }
 
+  /** A command whose feature is off says so instead of acting. */
+  private allowed(feature: Feature) {
+    if (isOn(feature)) return true
+    void vscode.window.showInformationMessage(`This Agent Mods feature is off (agentMods.${feature}).`, 'Turn features on or off…').then(choice => {
+      if (choice) void vscode.commands.executeCommand('agentMods.features')
+    })
+    return false
+  }
+
+  /** Clears what a feature turned off left on screen. */
+  onFeaturesChanged() {
+    if (!isOn('backstage.suggestions')) this.store.set({ suggestions: [], isSuggesting: false })
+    if (!isOn('backstage.verify')) this.store.set({ verdict: null })
+    if (!isOn('backstage.prompts')) this.store.set({ canUndo: false })
+    this.refreshGauge()
+  }
+
   async rewrite() {
+    if (!this.allowed('backstage.prompts')) return
     const draft = await this.draftOrAsk(true)
     if (draft) await this.askModel(fill(REFINER, { direction: REWRITE_DIRECTION }), draft, 'Rewriting…')
   }
 
   async refine(kind?: string) {
+    if (!this.allowed('backstage.prompts')) return
     const idea = kind ? IDEAS[kind as keyof typeof IDEAS] : await this.pick('Refine', IDEAS)
     if (!idea) return
     const draft = await this.draftOrAsk(true)
@@ -164,6 +186,7 @@ export class Backstage implements vscode.Disposable {
   }
 
   async writePrompt(kind?: string) {
+    if (!this.allowed('backstage.prompts')) return
     const type = kind ? PROMPT_TYPES[kind as keyof typeof PROMPT_TYPES] : await this.pick('Prompt type', PROMPT_TYPES)
     if (!type) return
     const draft = (await this.draftOrAsk(false)) ?? ''
@@ -205,6 +228,7 @@ export class Backstage implements vscode.Disposable {
   }
 
   async verify(given = '') {
+    if (!this.allowed('backstage.verify')) return
     if (this.store.state.isVerifying) return toast('A scout is already verifying')
     const editor = vscode.window.activeTextEditor
     const selected = given.trim() || (editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection).trim() : '')
@@ -228,11 +252,13 @@ export class Backstage implements vscode.Disposable {
   }
 
   async refute() {
+    if (!this.allowed('backstage.verify')) return
     const text = await vscode.window.showInputBox({ title: 'Refute', prompt: 'The sentence a read-only scout should check', ignoreFocusOut: true })
     if (text?.trim()) await this.verify(text)
   }
 
   async handoff() {
+    if (!this.allowed('backstage.handoff')) return
     this.handoffArmedAt = Date.now()
     this.handoffSummary = null
     await fillChat('/session-handoff')

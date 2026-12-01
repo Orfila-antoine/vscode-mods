@@ -1,4 +1,5 @@
 import { DEFAULT, EFFECTS, EFFECT_NAMES, glyphsOf } from '../src/mods/wipe/effects'
+import type { Feature } from '../src/featureList'
 import { EMPTY_VIEW, type Action, type HostMessage, type ViewMessage, type ViewState } from '../src/view/protocol'
 
 declare function acquireVsCodeApi(): { postMessage(message: ViewMessage): void }
@@ -32,6 +33,9 @@ const REVEAL_FRAMES = 10
 const glyph = () => ALNUM[Math.floor(Math.random() * ALNUM.length)] ?? ' '
 
 let state: ViewState = { ...EMPTY_VIEW }
+/** A feature is on unless the host says otherwise. */
+const on = (feature: Feature) => state.features?.[feature] !== false
+const isBackstageOn = () => on('backstage.prompts') || on('backstage.suggestions') || on('backstage.verify') || on('backstage.handoff')
 let picker: 'idea' | 'type' | null = null
 let reveal: { lines: string[]; since: number } | null = null
 let rainSince: number | null = null
@@ -108,7 +112,9 @@ function renderTop() {
   )
   const children: (Node | null)[] = [header, state.session ? gauge() : null]
   if (state.startLine) children.push(el('div', { class: 'start' }, state.startLine))
-  if (state.busy) children.push(el('div', { class: 'busy' }, el('span', { class: 'spinner' }), state.busy))
+  if (!isBackstageOn()) {
+    // Nothing of backstage left: only the header and the start line.
+  } else if (state.busy) children.push(el('div', { class: 'busy' }, el('span', { class: 'spinner' }), state.busy))
   else if (picker) {
     const items = picker === 'idea' ? IDEAS : TYPES
     children.push(
@@ -133,15 +139,17 @@ function renderTop() {
       el(
         'div',
         { class: 'band' },
-        button('✨✏️', () => act('rewrite'), { hotkey: 'r', title: 'Rewrite the draft clear and precise (r)' }),
-        button('Refine…', () => ((picker = 'idea'), render()), { hotkey: 'i' }),
-        button('Write prompt…', () => ((picker = 'type'), render()), { hotkey: 'w' }),
-        button(state.isVerifying ? 'Verifying…' : 'Verify', () => act('verify'), {
-          hotkey: 'v',
-          disabled: state.isVerifying,
-          title: 'A read-only scout checks the selected sentence, or the weakest claim of the last answer (v)',
-        }),
-        state.canUndo ? button('Undo', () => act('undo'), { hotkey: 'u' }) : null,
+        on('backstage.prompts') ? button('✨✏️', () => act('rewrite'), { hotkey: 'r', title: 'Rewrite the draft clear and precise (r)' }) : null,
+        on('backstage.prompts') ? button('Refine…', () => ((picker = 'idea'), render()), { hotkey: 'i' }) : null,
+        on('backstage.prompts') ? button('Write prompt…', () => ((picker = 'type'), render()), { hotkey: 'w' }) : null,
+        on('backstage.verify')
+          ? button(state.isVerifying ? 'Verifying…' : 'Verify', () => act('verify'), {
+              hotkey: 'v',
+              disabled: state.isVerifying,
+              title: 'A read-only scout checks the selected sentence, or the weakest claim of the last answer (v)',
+            })
+          : null,
+        state.canUndo && on('backstage.prompts') ? button('Undo', () => act('undo'), { hotkey: 'u' }) : null,
         state.showHandoff && !state.handoffSummary ? button('Handoff → new chat', () => act('handoff'), { hotkey: 'p', class: `handoff ${handoffColor}` }) : null,
         state.handoffSummary ? button('Carry → new chat', () => act('carry'), { class: 'handoff green', title: 'Open a new chat with the handoff summary' }) : null,
       ),
@@ -151,6 +159,7 @@ function renderTop() {
 }
 
 function renderSuggest() {
+  if (!on('backstage.suggestions')) return suggest.replaceChildren()
   const isAnimating = state.isSuggesting || reveal !== null
   if (state.isWorking && !isAnimating) return suggest.replaceChildren()
   if (isAnimating) {
@@ -211,11 +220,20 @@ function renderBottom() {
       ),
     )
   }
-  children.push(el('footer', {}, button('Refute…', () => act('refute'), { class: 'link' }), button('Wipe', () => act('wipe'), { class: 'link', title: 'Play a wipe' })))
+  children.push(
+    el(
+      'footer',
+      {},
+      on('backstage.verify') ? button('Refute…', () => act('refute'), { class: 'link' }) : null,
+      button('Wipe', () => act('wipe'), { class: 'link', title: 'Play a wipe' }),
+      button('Features…', () => act('features'), { class: 'link', title: 'Turn features on or off' }),
+    ),
+  )
   bottom.replaceChildren(...children)
 }
 
 function render() {
+  draft.hidden = !on('backstage.prompts')
   renderTop()
   renderSuggest()
   renderBottom()
@@ -419,12 +437,13 @@ window.addEventListener('keydown', event => {
     render()
     return
   }
-  if (['1', '2', '3'].includes(key) && state.suggestions[Number(key) - 1]) act('useSuggestion', String(Number(key) - 1))
-  else if (key === 'r') act('rewrite')
-  else if (key === 'i') ((picker = 'idea'), render())
-  else if (key === 'w') ((picker = 'type'), render())
-  else if (key === 'v') act('verify')
-  else if (key === 'u' && state.canUndo) act('undo')
+  const prompts = on('backstage.prompts')
+  if (['1', '2', '3'].includes(key) && on('backstage.suggestions') && state.suggestions[Number(key) - 1]) act('useSuggestion', String(Number(key) - 1))
+  else if (key === 'r' && prompts) act('rewrite')
+  else if (key === 'i' && prompts) ((picker = 'idea'), render())
+  else if (key === 'w' && prompts) ((picker = 'type'), render())
+  else if (key === 'v' && on('backstage.verify')) act('verify')
+  else if (key === 'u' && prompts && state.canUndo) act('undo')
   else if (key === 'p' && state.showHandoff) act('handoff')
   else return
   event.preventDefault()
