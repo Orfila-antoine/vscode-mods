@@ -39,6 +39,8 @@ Buttons sit in the toolbar under the chat input, and keys work while the input h
 | ✏️ `$(edit)` | `Ctrl+Alt+W` | Writes it as a prompt type (Question, Bug fix, Feature…), from scratch when the input is empty. |
 | 💡 `$(lightbulb)` | `Ctrl+Alt+N` | Picks one of the three next prompts, or the `Next:` step, into the chat input. Shown once there are some. |
 | 🔍 `$(search)` | `Ctrl+Alt+V` | Verify. |
+| ↗ `$(export)` | | Handoff → new chat. Shown from 50 % of context. |
+| ⏱ `$(watch)` | | Time left in the turn, sub-agents and something to do meanwhile. Shown while the agent works. |
 
 The chat input has no API: Agent Mods focuses it, selects all, and copies (to read, restoring your clipboard after) or types (to write). If the typing ever lands outside a chat input, it is undone at once. `agentMods.insertMode` decides where prompts go: `auto` types into the composer in the Agents window and opens the chat with the prompt elsewhere, `type`, `chat` or `clipboard`.
 
@@ -54,7 +56,15 @@ The `Next:` line and the option consequences come from two lines of context. For
 
 While Claude works, the status bar shows the time left (`00:07:08 left · tasks 1/3`), and the panel one line per running sub-agent with its current tool, its model and its own countdown, plus something to do meanwhile.
 
-The estimator is the original one, unchanged: tasks left in Claude's task list times how long a task takes you, the sub-agents still running each estimated from past runs of its type (parallel agents end when the last one does), and the shape of the prompt alone only once it has proven close on your own turns (ten of them, seven in ten within a factor of two). Without either, it reads `working` with the time elapsed. The countdown only moves earlier unless new tasks or agents appear; once past, it reads `longer than usual`. Time waiting for your answer to a question is not counted. History keeps the shape of each prompt, never its text, in VS Code's global storage. The `meanwhile` line asks the scout model for one of your open beads that fits the time left, at most once per duration range every 30 minutes.
+The estimator is the original one, unchanged: tasks left in Claude's task list times how long a task takes you, the sub-agents still running each estimated from past runs of its type (parallel agents end when the last one does), and the shape of the prompt alone only once it has proven close on your own turns (ten of them, seven in ten within a factor of two). Without either, it reads `working` with the time elapsed. The countdown only moves earlier unless new tasks or agents appear; once past, it reads `longer than usual`. Time waiting for your answer to a question is not counted. The ⏱ button under the chat input shows the same, which matters in the Agents window, where there is no status bar; once a turn runs past its estimate, one notice says so (`agentMods.eta.alert`). History keeps the shape of each prompt, never its text, in VS Code's global storage. The `meanwhile` line asks the scout model for one of your open beads that fits the time left, at most once per duration range every 30 minutes.
+
+## mirror
+
+After each answer, mirror looks at the last three turns for a spiral: the same request three times (60 % of words in common, four words or more), three answers that say the same thing, or the same tool failing three times in the last turn. It then shows `🪞 Spiral: …` once, with **Break the loop**, which puts in the chat input (after what you typed):
+
+> Stop iterating. Name the assumption that might be wrong, then ask me one diagnostic question before changing anything.
+
+and **What repeats**, which shows the repeated request or the last failing call. **Agent Mods: Break the loop** does the same at any time. No model call.
 
 ## wipe
 
@@ -137,7 +147,8 @@ Every feature has its own switch, and every mod a master switch (`agentMods.<mod
 |---|---|
 | Backstage | `backstage.enabled`, `backstage.prompts` (rewrite, Refine, Write prompt, Undo), `backstage.suggestions`, `backstage.verify` (Verify, Refute), `backstage.handoff` |
 | Cues | `cues.enabled`, `cues.next`, `cues.startLine`, `cues.pushSparks`, `cues.context` (the cues in the hooks) |
-| eta-band | `eta.enabled`, `eta.countdown`, `eta.agents`, `eta.meanwhile` |
+| eta-band | `eta.enabled`, `eta.countdown`, `eta.agents`, `eta.meanwhile`, `eta.alert` |
+| Mirror | `mirror.enabled`, `mirror.spiral` |
 | Wipe | `wipe.enabled`, `wipe.onNewSession`, `wipe.effect` (`random` or one of the five) |
 
 A feature that is off makes no model call, shows nothing, and its commands leave the Command Palette. Turning `cues.context` off rewrites the installed Copilot hooks file without the cues.

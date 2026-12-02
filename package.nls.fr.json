@@ -65,5 +65,11 @@
   "config.wipe.onNewSession.markdownDescription": "Jouer un effacement dans la vue Backstage au démarrage d'une nouvelle session. `Agent Mods : Jouer un effacement…` fonctionne dans tous les cas.",
   "config.wipe.effect.description": "L'effet joué : aléatoire, ou l'un des cinq (« off » revient à désactiver les effacements).",
   "command.setupHooks.title": "Configurer les hooks (transcript Copilot, canvas, cues)…",
-  "command.removeHooks.title": "Supprimer les hooks et le canvas"
+  "command.removeHooks.title": "Supprimer les hooks et le canvas",
+  "config.eta.alert.markdownDescription": "Une notification quand le tour dépasse son estimation (`plus long que d'habitude`), une fois par tour.",
+  "config.section.mirror": "Mirror",
+  "config.mirror.enabled.markdownDescription": "Mirror : l'activer ou le désactiver.",
+  "config.mirror.spiral.markdownDescription": "Après chaque réponse, repérer une spirale (la même demande, la même réponse ou le même outil en échec trois fois) et proposer **Casser la boucle**, qui met un prompt dans le champ du chat. Aucun appel modèle.",
+  "command.mirror.break.title": "Casser la boucle",
+  "command.eta.show.title": "Temps restant du tour"
 }

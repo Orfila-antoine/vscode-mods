@@ -9,6 +9,7 @@ import { resetCliCheck } from './model/backend'
 import { Backstage } from './mods/backstage/backstage'
 import { Cues } from './mods/cues/cues'
 import { Eta } from './mods/eta/eta'
+import { Mirror } from './mods/mirror/mirror'
 import { EFFECT_NAMES, screenText } from './mods/wipe/effects'
 import { Store } from './store'
 import type { SessionModel } from './transcript/parse'
@@ -29,6 +30,7 @@ export function activate(context: vscode.ExtensionContext) {
   const backstage = new Backstage(store, watcher, context)
   const cues = new Cues(store, watcher, context)
   const eta = new Eta(store, watcher, context)
+  const mirror = new Mirror(watcher)
 
   const wipe = (model: SessionModel | null, effect: string) => {
     store.post({ type: 'wipe', effect, text: screenText(model?.screen ?? []) })
@@ -70,6 +72,7 @@ export function activate(context: vscode.ExtensionContext) {
   }
 
   store.set({ features: flags() })
+  const contextKeys = new Map<string, boolean>()
   const panel = new BackstagePanel(context.extensionUri, store, onAction, text => backstage.onDraftEdited(text))
   // The loopback server behind the Agent Mods canvas, started only while the canvas is installed.
   const bridge = new Bridge(context.extensionUri, store, onAction, text => backstage.onDraftEdited(text), isAgentsWindow())
@@ -86,6 +89,7 @@ export function activate(context: vscode.ExtensionContext) {
     backstage,
     cues,
     eta,
+    mirror,
     panel,
     bridge,
     bridge.onSession(id => watcher.pin(id)),
@@ -96,7 +100,17 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('agentMods.composer.write', () => backstage.fromComposer('write')),
     vscode.commands.registerCommand('agentMods.composer.suggestions', () => backstage.pickSuggestion(store.state.next)),
     store.onChange(state => {
-      void vscode.commands.executeCommand('setContext', 'agentMods.hasSuggestions', state.suggestions.length > 0 || state.next !== null)
+      // Context keys for the buttons under the chat input, set only when they change.
+      const keys: Record<string, boolean> = {
+        'agentMods.hasSuggestions': state.suggestions.length > 0 || state.next !== null,
+        'agentMods.showHandoff': state.showHandoff,
+        'agentMods.isWorking': state.isWorking,
+      }
+      for (const [key, value] of Object.entries(keys)) {
+        if (contextKeys.get(key) === value) continue
+        contextKeys.set(key, value)
+        void vscode.commands.executeCommand('setContext', key, value)
+      }
     }),
     vscode.commands.registerCommand('agentMods.showBackstage', () => panel.reveal()),
     watcher.onSession(({ file, producer, previous, isNew }) => {
@@ -121,7 +135,9 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('agentMods.verify', () => backstage.verify()),
     vscode.commands.registerCommand('agentMods.refute', () => backstage.refute()),
     vscode.commands.registerCommand('agentMods.undo', () => backstage.undoWrite()),
-    vscode.commands.registerCommand('agentMods.handoff', () => backstage.handoff()),
+    vscode.commands.registerCommand('agentMods.handoff', () => backstage.handoff('composer')),
+    vscode.commands.registerCommand('agentMods.mirror.break', () => mirror.breakLoop()),
+    vscode.commands.registerCommand('agentMods.eta.show', () => eta.show()),
     vscode.commands.registerCommand('agentMods.suggest', () => backstage.suggest()),
     vscode.commands.registerCommand('agentMods.sendSuggestion1', () => backstage.useSuggestion(0)),
     vscode.commands.registerCommand('agentMods.sendSuggestion2', () => backstage.useSuggestion(1)),

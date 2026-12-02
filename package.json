@@ -110,7 +110,8 @@
       {
         "command": "agentMods.handoff",
         "title": "%command.handoff.title%",
-        "category": "%command.category%"
+        "category": "%command.category%",
+        "icon": "$(export)"
       },
       {
         "command": "agentMods.suggest",
@@ -168,6 +169,17 @@
         "title": "%command.openSettings.title%",
         "category": "%command.category%",
         "icon": "$(gear)"
+      },
+      {
+        "command": "agentMods.mirror.break",
+        "title": "%command.mirror.break.title%",
+        "category": "%command.category%"
+      },
+      {
+        "command": "agentMods.eta.show",
+        "title": "%command.eta.show.title%",
+        "category": "%command.category%",
+        "icon": "$(watch)"
       }
     ],
     "keybindings": [
@@ -416,6 +428,29 @@
             "default": true,
             "order": 3,
             "markdownDescription": "%config.eta.meanwhile.markdownDescription%"
+          },
+          "agentMods.eta.alert": {
+            "type": "boolean",
+            "default": true,
+            "order": 4,
+            "markdownDescription": "%config.eta.alert.markdownDescription%"
+          }
+        }
+      },
+      {
+        "title": "%config.section.mirror%",
+        "properties": {
+          "agentMods.mirror.enabled": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "markdownDescription": "%config.mirror.enabled.markdownDescription%"
+          },
+          "agentMods.mirror.spiral": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "markdownDescription": "%config.mirror.spiral.markdownDescription%"
           }
         }
       },
@@ -521,6 +556,14 @@
         {
           "command": "agentMods.composer.suggestions",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+        },
+        {
+          "command": "agentMods.mirror.break",
+          "when": "config.agentMods.mirror.enabled && config.agentMods.mirror.spiral"
+        },
+        {
+          "command": "agentMods.eta.show",
+          "when": "config.agentMods.eta.enabled && config.agentMods.eta.countdown"
         }
       ],
       "chat/input/status": [
@@ -545,9 +588,19 @@
           "group": "navigation@103"
         },
         {
+          "command": "agentMods.handoff",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.handoff && agentMods.showHandoff",
+          "group": "navigation@104"
+        },
+        {
           "command": "agentMods.verify",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify",
-          "group": "navigation@104"
+          "group": "navigation@105"
+        },
+        {
+          "command": "agentMods.eta.show",
+          "when": "config.agentMods.eta.enabled && config.agentMods.eta.countdown && agentMods.isWorking",
+          "group": "navigation@106"
         }
       ]
     }

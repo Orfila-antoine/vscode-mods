@@ -65,5 +65,11 @@
   "config.wipe.onNewSession.markdownDescription": "Play a wipe in the Backstage view when a new session starts. `Agent Mods: Play a wipe…` works either way.",
   "config.wipe.effect.description": "The effect played: random, or one of the five (\"off\" is the same as turning wipes off).",
   "command.setupHooks.title": "Set up hooks (Copilot transcript, canvas, cues)…",
-  "command.removeHooks.title": "Remove hooks and canvas"
+  "command.removeHooks.title": "Remove hooks and canvas",
+  "config.eta.alert.markdownDescription": "A notice when the turn runs past its estimate (`longer than usual`), once per turn.",
+  "config.section.mirror": "Mirror",
+  "config.mirror.enabled.markdownDescription": "Mirror: turn it on or off.",
+  "config.mirror.spiral.markdownDescription": "After each answer, spot a spiral (the same request, the same answer or the same tool failing three times) and offer **Break the loop**, which puts a prompt in the chat input. No model call.",
+  "command.mirror.break.title": "Break the loop",
+  "command.eta.show.title": "Time left in the turn"
 }

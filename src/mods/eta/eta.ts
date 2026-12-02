@@ -63,6 +63,7 @@ export class Eta implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem('agentMods.eta', vscode.StatusBarAlignment.Left, 100)
   private readonly disposables: vscode.Disposable[] = [this.item]
   private main: Main | null = null
+  private alerted: string | null = null
   private readonly runs = new Map<string, Run>()
   private timer: NodeJS.Timeout | undefined
   private readonly pending = new Set<string>()
@@ -294,6 +295,18 @@ export class Eta implements vscode.Disposable {
     }
   }
 
+  /** The ⏱ button under the chat input: the time left and the sub-agents, on demand. */
+  async show() {
+    const view = this.store.state.eta
+    if (!view) return void vscode.window.showInformationMessage(vscode.l10n.t('No turn in progress'))
+    const items: vscode.QuickPickItem[] = [
+      { label: `$(watch) ${view.line}` },
+      ...view.agents.map(agent => ({ label: `${agent.mark} ${agent.name}`, description: agent.time, detail: [agent.detail, agent.model].filter(Boolean).join(' · ') })),
+      ...(view.meanwhile ? [{ label: `$(lightbulb) ${view.meanwhile}`, description: vscode.l10n.t('meanwhile:') }] : []),
+    ]
+    await vscode.window.showQuickPick(items, { title: vscode.l10n.t('Agent Mods: time left') })
+  }
+
   render() {
     const result = isModOn('eta') && (isOn('eta.countdown') || isOn('eta.agents')) ? this.view(Date.now()) : null
     this.store.set({ eta: result?.view ?? null })
@@ -304,6 +317,12 @@ export class Eta implements vscode.Disposable {
       return
     }
     const { view } = result
+    // Once per turn, say when it runs past its estimate: the Agents window has no status bar to show it.
+    const turnId = this.watcher.model?.turn?.id ?? null
+    if (view.tone === 'late' && turnId && this.alerted !== turnId && isOn('eta.alert')) {
+      this.alerted = turnId
+      void vscode.window.showInformationMessage(`⏱ ${vscode.l10n.t('This turn is taking longer than usual: {0}', view.line)}`)
+    }
     const icon = view.tone === 'late' ? '$(warning)' : view.tone === 'waiting' ? '$(question)' : view.tone === 'normal' ? '$(watch)' : '$(sync~spin)'
     this.item.text = `${icon} ${view.line}`
     const tooltip = new vscode.MarkdownString(undefined, true)

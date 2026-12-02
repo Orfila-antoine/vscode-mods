@@ -32,6 +32,8 @@ export type Entry = {
 }
 
 export type Message = { role: 'user' | 'assistant'; text: string }
+/** One developer turn as mirror reads it: the request, the last answer, the failing tools. */
+export type TurnSummary = { prompt: string; answer: string; failures: Map<string, { count: number; input: string }> }
 export type ScreenRow = { role: 'user' | 'assistant'; text: string; toolUses: { tool: string; input: unknown }[]; toolResults?: unknown[] }
 
 export type Turn = {
@@ -111,6 +113,7 @@ export function promptOf(raw: string): string | null {
 export class SessionModel {
   readonly messages: Message[] = []
   readonly screen: ScreenRow[] = []
+  readonly history: TurnSummary[] = []
   readonly agents = new Map<string, AgentRun>()
   todos: Todo[] = []
   turn: Turn | null = null
@@ -196,6 +199,8 @@ export class SessionModel {
     const isNotification = NOTIFICATION.test(prompt)
     if (!isNotification) {
       this.messages.push({ role: 'user', text: prompt })
+      this.history.push({ prompt, answer: '', failures: new Map() })
+      if (this.history.length > 20) this.history.shift()
       this.screen.push({ role: 'user', text: prompt, toolUses: [] })
     }
     this.todos = this.todos.filter(todo => todo.status !== 'completed')
@@ -238,6 +243,8 @@ export class SessionModel {
     const turn = this.turn
     if (!turn) return
     if (text.trim()) turn.answer = turn.answer ? `${turn.answer}\n\n${text}` : text
+    const summary = this.history.at(-1)
+    if (summary && !turn.isNotification && text.trim()) summary.answer = text
     if (this.model) turn.model = turn.model ?? this.model
     turn.lastAt = at
     turn.isClosable = uses.length === 0 && Boolean(text.trim())
@@ -269,6 +276,12 @@ export class SessionModel {
     this.pending.delete(result.tool_use_id)
     const output = textOf(result.content)
     const isError = result.is_error === true
+    const summary = this.history.at(-1)
+    if (isError && summary && this.turn && !this.turn.isNotification) {
+      const value = use.input.command ?? use.input.file_path ?? use.input.filePath ?? use.input.pattern ?? use.input.url
+      const input = typeof value === 'string' ? (value.split('\n')[0] ?? '') : JSON.stringify(use.input)
+      summary.failures.set(use.name, { count: (summary.failures.get(use.name)?.count ?? 0) + 1, input })
+    }
     const agent = this.agents.get(result.tool_use_id)
     if (agent && agent.endedAt === null) {
       agent.endedAt = at

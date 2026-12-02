@@ -12,10 +12,12 @@ export const FEATURES = {
   'eta.countdown': 'Time left in the turn, in the status bar and the view',
   'eta.agents': 'One line per sub-agent',
   'eta.meanwhile': 'Meanwhile line from your open beads (one model call per duration range every 30 min)',
+  'eta.alert': 'A notice when a turn runs longer than usual',
+  'mirror.spiral': 'Spot a spiral (the same request, answer or failing tool three times) and offer to break the loop',
   'wipe.onNewSession': 'Wipe when a new session starts',
 } as const
 
 export type Feature = keyof typeof FEATURES
 export type FeatureFlags = Record<Feature, boolean>
-export const MODS = ['backstage', 'cues', 'eta', 'wipe'] as const
+export const MODS = ['backstage', 'cues', 'eta', 'mirror', 'wipe'] as const
 export type Mod = (typeof MODS)[number]

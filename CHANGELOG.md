@@ -4,6 +4,8 @@
 
 First Marketplace release (0.1 to 0.3 were internal builds).
 
+- mirror, ported from claude-mods: spots a spiral (the same request, answer or failing tool three times) and offers to break the loop with a diagnostic prompt put in the chat input.
+- ↗ Handoff and ⏱ time-left buttons under the chat input; a notice once a turn runs longer than its estimate (`agentMods.eta.alert`).
 - No more activity bar icon or side bar view: Agent Mods lives in the buttons under the chat input and the status bar; Backstage opens as an editor tab on request. The 💡 button is always there.
 - Releases from Conventional Commits and branches: `main` publishes releases (even minors), `next` pre-releases (odd minors); the workflow tags and creates the GitHub release itself.
 
