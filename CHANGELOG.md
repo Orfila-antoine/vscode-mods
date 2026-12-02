@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.3.0
+## 0.4.0
+
+First Marketplace release (0.1 to 0.3 were internal builds).
+
 
 - Flagged as Preview on the Marketplace.
 - Renamed **Agent Mods — Copilot & Claude Code** (`orfila-antoine.agent-mods`); settings and commands move from `claudeMods.*` to `agentMods.*`. The Copilot hooks file becomes `~/.copilot/hooks/agent-mods.json` (the old one is removed), and the old cues hook in `~/.claude/settings.json` is still recognised for removal.

@@ -2,7 +2,7 @@
   "name": "agent-mods",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "orfila-antoine",
   "author": {
     "name": "Antoine Orfila"
@@ -596,7 +596,8 @@
     "test": "vitest run",
     "package": "npm run typecheck && npm test && node esbuild.mjs --production && vsce package --no-dependencies",
     "vscode:prepublish": "node esbuild.mjs --production",
-    "l10n": "node scripts/l10n.mts"
+    "l10n": "node scripts/l10n.mts",
+    "package:pre": "npm run typecheck && npm test && node esbuild.mjs --production && vsce package --no-dependencies --pre-release"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

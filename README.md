@@ -10,7 +10,7 @@ A port of [claude-mods](https://github.com/Orfila-antoine/claude-mods), the Clau
 
 ## Quick start
 
-1. Install **Agent Mods** from the Extensions view (or `code --install-extension orfila-antoine.agent-mods`).
+1. Install **Agent Mods** from the Extensions view (or `code --install-extension orfila-antoine.agent-mods`). To try what is coming, pick **Switch to Pre-Release Version** on the extension's page.
 2. On first start, accept **Install** when it offers to follow your Copilot Chat sessions (see [What it changes on your machine](#what-it-changes-on-your-machine)).
 3. Open the **Agent Mods** icon in the activity bar, and chat as usual. The countdown and the `next:` step sit in the status bar.
 
@@ -182,6 +182,8 @@ npm run package      # typecheck, test, production build, agent-mods-<version>.v
 ### Release
 
 `.github/workflows/publish.yml` publishes a tag `v<version>` (or a manual run) to the VS Code Marketplace through Trusted Publishing, with no stored secret, to Open VSX when the `OVSX_PAT` secret is set, and as a GitHub release with the VSIX attached. Bump `version` in `package.json`, add the `CHANGELOG.md` entry, then `git tag v<version> && git push origin v<version>`. The one-time setup is at the top of the workflow.
+
+Two channels, as the Marketplace recommends (it takes no `-beta` suffix): an **even minor** version (0.4.x, 0.6.x) is a release, an **odd minor** version (0.5.x, 0.7.x) a pre-release, offered to those who pick **Switch to Pre-Release Version** on the extension. The workflow reads the channel from the version; `npm run package:pre` builds a pre-release VSIX locally.
 
 ## Languages
 
