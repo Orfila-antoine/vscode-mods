@@ -69,4 +69,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
-          gh release create "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --title "$GITHUB_REF_NAME" --notes "${notes:-See CHANGELOG.md}" --verify-tag
+          # A release created from the GitHub UI already exists: attach the VSIX to it.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --title "$GITHUB_REF_NAME" --notes "${notes:-See CHANGELOG.md}" --verify-tag
+          fi
