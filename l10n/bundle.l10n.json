@@ -79,6 +79,7 @@
   "next step": "next step",
   "next: ": "next: ",
   "next: {0}": "next: {0}",
+  "No agent session followed yet: run \"Agent Mods: Show the followed session\" to see why.": "No agent session followed yet: run \"Agent Mods: Show the followed session\" to see why.",
   "no agent session found": "no agent session found",
   "No answer to suggest from yet": "No answer to suggest from yet",
   "No handoff summary yet": "No handoff summary yet",

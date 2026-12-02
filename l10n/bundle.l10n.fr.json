@@ -79,6 +79,7 @@
   "next step": "prochaine étape",
   "next: ": "ensuite : ",
   "next: {0}": "ensuite : {0}",
+  "No agent session followed yet: run \"Agent Mods: Show the followed session\" to see why.": "Aucune session d'agent suivie pour l'instant : lancez « Agent Mods : Afficher la session suivie » pour savoir pourquoi.",
   "no agent session found": "aucune session d'agent trouvée",
   "No answer to suggest from yet": "Pas encore de réponse à partir de laquelle suggérer",
   "No handoff summary yet": "Pas encore de résumé de passation",

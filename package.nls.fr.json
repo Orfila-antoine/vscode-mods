@@ -1,8 +1,6 @@
 {
   "displayName": "Agent Mods — Copilot & Claude Code",
   "description": "Réécriture de prompts, trois prochains prompts, un éclaireur Verify en lecture seule, un décompte du tour et des effacements de nouvelle session, autour de GitHub Copilot Chat et Claude Code. Un portage de claude-mods.",
-  "viewsContainer.title": "Agent Mods",
-  "view.backstage.name": "Backstage",
   "command.openBackstage.title": "Ouvrir Backstage dans un onglet d'éditeur",
   "command.showBackstage.title": "Afficher Backstage",
   "command.composer.rewrite.title": "Réécrire le champ du chat (✨✏️)",

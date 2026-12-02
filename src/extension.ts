@@ -89,7 +89,6 @@ export function activate(context: vscode.ExtensionContext) {
     panel,
     bridge,
     bridge.onSession(id => watcher.pin(id)),
-    vscode.window.registerWebviewViewProvider(BackstagePanel.id, panel, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.registerWebviewPanelSerializer(BackstagePanel.editorId, panel),
     vscode.commands.registerCommand('agentMods.openBackstage', () => panel.openEditor()),
     vscode.commands.registerCommand('agentMods.composer.rewrite', () => backstage.fromComposer('rewrite')),

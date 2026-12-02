@@ -12,21 +12,21 @@ A port of [claude-mods](https://github.com/Orfila-antoine/claude-mods), the Clau
 
 1. Install **Agent Mods** from the Extensions view (or `code --install-extension orfila-antoine.agent-mods`). To try what is coming, pick **Switch to Pre-Release Version** on the extension's page.
 2. On first start, accept **Install** when it offers to follow your Copilot Chat sessions (see [What it changes on your machine](#what-it-changes-on-your-machine)).
-3. Open the **Agent Mods** icon in the activity bar, and chat as usual. The countdown and the `next:` step sit in the status bar.
+3. Chat as usual. Agent Mods sits in the buttons under the chat input (✨ 🪄 ✏️ 💡 🔍); the countdown and the `next:` step sit in the status bar. **Agent Mods: Open Backstage in an editor tab** shows the full Backstage panel.
 
-VS Code cannot let an extension draw inside the chat, read its input box or rewrite its messages. So Agent Mods follows each session from its live transcript and draws in VS Code's own surfaces: the **Backstage** view, two status bar items, and the chat input, which it fills but **never sends**.
+VS Code cannot let an extension draw inside the chat or rewrite its messages. So Agent Mods follows each session from its live transcript and works through VS Code's own surfaces: buttons under the chat input, whose text it reads and replaces but **never sends**, two status bar items, and a **Backstage** panel in an editor tab on request. It adds nothing to the activity bar.
 
 ## backstage
 
-**A sharp prompt in one key.** Type a draft in the Backstage view. `✨✏️` (`Ctrl+Enter` in the draft, `r` in the view, `Ctrl+Alt+R` anywhere) rewrites it clear and precise from the recent conversation. `Refine…` rewrites it in a direction (Clarify, Simplify, Distill, Focus, Harden, Expand, Overdrive), `Write prompt…` writes one as a type (Question, UI change, Bug fix, Feature / ticket, Code review, Investigation, Tooling / config), from scratch when the draft is empty. The result replaces the draft and fills the chat input; you press Enter. `Undo` brings the draft back until you edit it.
+**A sharp prompt in one key.** In the Backstage panel, type a draft. `✨✏️` (`Ctrl+Enter` in the draft, `r` in the view, `Ctrl+Alt+R` anywhere) rewrites it clear and precise from the recent conversation. `Refine…` rewrites it in a direction (Clarify, Simplify, Distill, Focus, Harden, Expand, Overdrive), `Write prompt…` writes one as a type (Question, UI change, Bug fix, Feature / ticket, Code review, Investigation, Tooling / config), from scratch when the draft is empty. The result replaces the draft and fills the chat input; you press Enter. `Undo` brings the draft back until you edit it.
 
-**Catch Claude bluffing.** `Verify` sends a read-only scout (Read, Grep and Glob only) to check the sentence selected in the editor; with nothing selected, it first picks the weakest claim of Claude's last answer. The verdict, `CONFIRMED`, `REFUTED` or `INCONCLUSIVE` with its evidence, shows in the view and as a notification. `Refute…` checks a sentence you type.
+**Catch Claude bluffing.** `Verify` sends a read-only scout (Read, Grep and Glob only) to check the sentence selected in the editor; with nothing selected, it first picks the weakest claim of Claude's last answer. The verdict, `CONFIRMED`, `REFUTED` or `INCONCLUSIVE` with its evidence, shows in the panel and as a notification. `Refute…` checks a sentence you type.
 
 **Three next prompts, not one.** After every answer, three distinct moves rain in as random letters and decode: the next step, the open point, a check. Click one or press `1` `2` `3` in the view (`Ctrl+Alt+1..3` anywhere) to put it in the chat input. Nothing is ever sent for you.
 
 **Hand off before the context fills up.** From 50 % of context, `Handoff → new chat` appears, coloured like the gauge. It puts `/session-handoff` in the chat; when the answer starting with `# Session Handoff` arrives, a new chat opens with the summary in its input. It needs a `session-handoff` skill, prompt file or command in your setup.
 
-Keys in the Backstage view: `r` rewrite · `i` Refine… · `w` Write prompt… · `v` Verify · `u` Undo · `p` Handoff · `1` `2` `3` suggestions.
+Keys in the Backstage panel: `r` rewrite · `i` Refine… · `w` Write prompt… · `v` Verify · `u` Undo · `p` Handoff · `1` `2` `3` suggestions.
 
 ### On the chat input
 
@@ -45,26 +45,26 @@ The chat input has no API: Agent Mods focuses it, selects all, and copies (to re
 ## cues
 
 - The status bar shows `→ next: …` from the `Next:` line the agent ends each answer with; click it to put it in the chat input.
-- A new session opens with `Week 3 in a row, rest days are free.` and `Resume: <your bead in progress>` (from `.beads/issues.jsonl` when there is one), in the view and the status bar for 20 s.
-- A successful `git push` plays eight sparks and `pushed 9199dfc -> main` at the top of the view when the turn ends, and in the status bar for 3 s.
+- A new session opens with `Week 3 in a row, rest days are free.` and `Resume: <your bead in progress>` (from `.beads/issues.jsonl` when there is one), in the panel and the status bar for 20 s.
+- A successful `git push` plays eight sparks and `pushed 9199dfc -> main` at the top of the panel when the turn ends, and in the status bar for 3 s.
 
 The `Next:` line and the option consequences come from two lines of context. For Copilot they ride on the `sessionStart` hook of `~/.copilot/hooks/agent-mods.json` while `agentMods.cues.enabled` is on; for Claude Code, **Set up hooks…** can add them as a `UserPromptSubmit` hook in `~/.claude/settings.json`. Both ask first; **Agent Mods: Remove hooks** takes them out.
 
 ## eta-band
 
-While Claude works, the status bar shows the time left (`00:07:08 left · tasks 1/3`), and the view one line per running sub-agent with its current tool, its model and its own countdown, plus something to do meanwhile.
+While Claude works, the status bar shows the time left (`00:07:08 left · tasks 1/3`), and the panel one line per running sub-agent with its current tool, its model and its own countdown, plus something to do meanwhile.
 
 The estimator is the original one, unchanged: tasks left in Claude's task list times how long a task takes you, the sub-agents still running each estimated from past runs of its type (parallel agents end when the last one does), and the shape of the prompt alone only once it has proven close on your own turns (ten of them, seven in ten within a factor of two). Without either, it reads `working` with the time elapsed. The countdown only moves earlier unless new tasks or agents appear; once past, it reads `longer than usual`. Time waiting for your answer to a question is not counted. History keeps the shape of each prompt, never its text, in VS Code's global storage. The `meanwhile` line asks the scout model for one of your open beads that fits the time left, at most once per duration range every 30 minutes.
 
 ## wipe
 
-When a new session starts (a new chat, `/clear`, `/new`), the Backstage view replays the previous conversation as text and plays one effect for 1.5 s: `blackhole`, `fall`, `dust`, `fade` or `tv`, random by default (`agentMods.wipe.effect`). **Agent Mods: Play a wipe…** plays one without clearing anything. The chat itself cannot be animated: the wipe plays in the view, when it is visible, as soon as the new session writes its first line.
+When a new session starts (a new chat, `/clear`, `/new`), the Backstage panel replays the previous conversation as text and plays one effect for 1.5 s: `blackhole`, `fall`, `dust`, `fade` or `tv`, random by default (`agentMods.wipe.effect`). **Agent Mods: Play a wipe…** plays one without clearing anything. The chat itself cannot be animated: the wipe plays in the view, when it is visible, as soon as the new session writes its first line.
 
 ## In the Agents window
 
-The Agents window has no activity bar, no status bar and no side bar views for extensions, so Agent Mods lives there in the buttons under the chat input (✨ 🪄 ✏️ 💡 🔍) and their keys. Agent Mods declares Agents window support, so it is enabled there by default; if it is not, turn it on in **Customizations › Extensions** and select **Restart Extensions**, or set `"extensions.supportAgentsWindow": { "orfila-antoine.agent-mods": true }`. It must be installed in the default profile.
+The Agents window has no status bar for extensions, so Agent Mods lives there in the buttons under the chat input (✨ 🪄 ✏️ 💡 🔍) and their keys. Agent Mods declares Agents window support, so it is enabled there by default; if it is not, turn it on in **Customizations › Extensions** and select **Restart Extensions**, or set `"extensions.supportAgentsWindow": { "orfila-antoine.agent-mods": true }`. It must be installed in the default profile.
 
-To also see the Backstage view there, run **Agent Mods: Open Backstage in an editor tab**, or set `agentMods.agentsWindow.openBackstage` to `always`. **Agent Mods: Set up hooks…** can also install an **Agent Mods Backstage** canvas (a Copilot extension in `~/.copilot/extensions/agent-mods/`) for local sessions on the Copilot harness with `chat.canvases.enabled`; there, a click on a suggestion sends it into the session.
+To also see the Backstage panel there, run **Agent Mods: Open Backstage in an editor tab**, or set `agentMods.agentsWindow.openBackstage` to `always`. **Agent Mods: Set up hooks…** can also install an **Agent Mods Backstage** canvas (a Copilot extension in `~/.copilot/extensions/agent-mods/`) for local sessions on the Copilot harness with `chat.canvases.enabled`; there, a click on a suggestion sends it into the session.
 
 ## What it changes on your machine
 
@@ -121,8 +121,8 @@ Week 3 in a row, rest days are free.  Resume: Registration filters
 
 Every feature has its own switch, and every mod a master switch (`agentMods.<mod>.enabled`) that turns all its features off at once while keeping their own settings. All are on by default.
 
-- **The checklist**: the checklist icon at the top of the Backstage view (or **Agent Mods: Turn features on or off…**) lists every feature; uncheck what you do not want.
-- **The Settings editor**: the gear icon opens the extension's settings, grouped as General, Backstage, Cues, eta-band and Wipe.
+- **The checklist**: **Agent Mods: Turn features on or off…** (or **Features…** in the Backstage panel) lists every feature; uncheck what you do not want.
+- **The Settings editor**: **Agent Mods: Open settings** opens the extension's settings, grouped as General, Backstage, Cues, eta-band and Wipe.
 - **`settings.json`**, globally or per workspace (a workspace value wins, and the checklist writes where a switch is already set):
 
 ```jsonc
@@ -190,7 +190,7 @@ The Marketplace takes no `-beta` suffix, hence its convention: even minor for re
 
 ## Languages
 
-English and French: VS Code's display language decides (**Configure Display Language**). Commands, settings, messages, the Backstage view and the canvas are translated. Prompts sent to models stay in English, which gives the best results; rewrites and suggestions follow the language of your conversation, and the meanwhile line follows VS Code's. The cues keep their `Next:` keyword, which the extension looks for.
+English and French: VS Code's display language decides (**Configure Display Language**). Commands, settings, messages, the Backstage panel and the canvas are translated. Prompts sent to models stay in English, which gives the best results; rewrites and suggestions follow the language of your conversation, and the meanwhile line follows VS Code's. The cues keep their `Next:` keyword, which the extension looks for.
 
 To add a language: `npm run l10n` refreshes `l10n/bundle.l10n.json`; translate it as `l10n/bundle.l10n.<locale>.json`, and `package.nls.json` as `package.nls.<locale>.json`. A test checks that every string has its translation with the same placeholders.
 

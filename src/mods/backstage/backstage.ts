@@ -227,7 +227,11 @@ export class Backstage implements vscode.Disposable {
   async pickSuggestion(next: string | null) {
     const items: (vscode.QuickPickItem & { text: string })[] = this.store.state.suggestions.map((line, i) => ({ label: `${i + 1}  ${line}`, text: line }))
     if (next) items.push({ label: `$(arrow-right)  ${next}`, description: vscode.l10n.t('next step'), text: next })
-    if (items.length === 0) return toast(this.store.state.isSuggesting ? vscode.l10n.t('The next prompts are on their way') : vscode.l10n.t('No suggestion yet: they come after an answer'))
+    if (items.length === 0) {
+      if (this.store.state.isSuggesting) return toast(vscode.l10n.t('The next prompts are on their way'))
+      if (!this.model) return toast(vscode.l10n.t('No agent session followed yet: run "Agent Mods: Show the followed session" to see why.'))
+      return toast(vscode.l10n.t('No suggestion yet: they come after an answer'))
+    }
     const chosen = await vscode.window.showQuickPick(items, { title: vscode.l10n.t('Agent Mods: next prompts'), placeHolder: vscode.l10n.t('Goes into the chat input; nothing is sent') })
     if (chosen) await deliver(chosen.text, 'composer')
   }

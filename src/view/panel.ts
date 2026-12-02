@@ -12,13 +12,11 @@ export const isAgentsWindow = () => (vscode.workspace as { isAgentManaged?: bool
 
 /**
  * The Backstage webview: the button band, the draft, the three next prompts, the eta band, the
- * wipes. It lives in a side bar view, or in an editor tab where views are not available (the
- * Agents window) or when asked; both can be open at once and show the same state.
+ * wipes, in an editor tab opened on request. Day to day, Agent Mods lives in the buttons under the
+ * chat input and in the status bar.
  */
-export class BackstagePanel implements vscode.WebviewViewProvider, vscode.WebviewPanelSerializer, vscode.Disposable {
-  static readonly id = 'agentMods.backstage'
+export class BackstagePanel implements vscode.WebviewPanelSerializer, vscode.Disposable {
   static readonly editorId = 'agentMods.backstageEditor'
-  private view: vscode.WebviewView | undefined
   private editor: vscode.WebviewPanel | undefined
   private readonly disposables: vscode.Disposable[] = []
 
@@ -35,7 +33,7 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Webvie
   }
 
   get isVisible() {
-    return (this.view?.visible ?? false) || (this.editor?.visible ?? false)
+    return this.editor?.visible ?? false
   }
 
   get hasEditor() {
@@ -48,14 +46,7 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Webvie
   }
 
   private post(message: HostMessage) {
-    void this.view?.webview.postMessage(message)
     void this.editor?.webview.postMessage(message)
-  }
-
-  resolveWebviewView(view: vscode.WebviewView) {
-    this.view = view
-    this.attach(view.webview)
-    view.onDidDispose(() => (this.view = undefined), undefined, this.disposables)
   }
 
   /** Opens Backstage as an editor tab, or reveals the one already open. */
@@ -71,10 +62,9 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Webvie
     this.adopt(panel)
   }
 
-  /** Shows Backstage wherever this window can: the view, or an editor tab in the Agents window. */
+  /** Shows Backstage: its editor tab. */
   async reveal() {
-    if (isAgentsWindow()) return this.openEditor()
-    await vscode.commands.executeCommand(`${BackstagePanel.id}.focus`)
+    this.openEditor()
   }
 
   private adopt(panel: vscode.WebviewPanel) {

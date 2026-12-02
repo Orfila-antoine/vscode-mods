@@ -1,8 +1,6 @@
 {
   "displayName": "Agent Mods — Copilot & Claude Code",
   "description": "Prompt rewrites, three next prompts, a read-only Verify scout, a turn countdown and new-session wipes around GitHub Copilot Chat and Claude Code. A port of claude-mods.",
-  "viewsContainer.title": "Agent Mods",
-  "view.backstage.name": "Backstage",
   "command.openBackstage.title": "Open Backstage in an editor tab",
   "command.showBackstage.title": "Show Backstage",
   "command.composer.rewrite.title": "Rewrite the chat input (✨✏️)",

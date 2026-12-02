@@ -40,24 +40,6 @@
     "onWebviewPanel:agentMods.backstageEditor"
   ],
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "agentMods",
-          "title": "%viewsContainer.title%",
-          "icon": "media/activity.svg"
-        }
-      ]
-    },
-    "views": {
-      "agentMods": [
-        {
-          "type": "webview",
-          "id": "agentMods.backstage",
-          "name": "%view.backstage.name%"
-        }
-      ]
-    },
     "commands": [
       {
         "command": "agentMods.openBackstage",
@@ -541,23 +523,6 @@
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
         }
       ],
-      "view/title": [
-        {
-          "command": "agentMods.openBackstage",
-          "when": "view == agentMods.backstage",
-          "group": "navigation@0"
-        },
-        {
-          "command": "agentMods.features",
-          "when": "view == agentMods.backstage",
-          "group": "navigation@1"
-        },
-        {
-          "command": "agentMods.openSettings",
-          "when": "view == agentMods.backstage",
-          "group": "navigation@2"
-        }
-      ],
       "chat/input/status": [
         {
           "command": "agentMods.composer.rewrite",
@@ -576,7 +541,7 @@
         },
         {
           "command": "agentMods.composer.suggestions",
-          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions && agentMods.hasSuggestions",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions",
           "group": "navigation@103"
         },
         {
