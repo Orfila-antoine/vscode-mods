@@ -71,7 +71,7 @@ export class Eta implements vscode.Disposable {
     private readonly context: vscode.ExtensionContext,
   ) {
     this.item.name = 'Agent Mods: time left'
-    this.item.command = 'agentMods.backstage.focus'
+    this.item.command = 'agentMods.showBackstage'
     this.disposables.push(
       watcher.onSession(({ model }) => {
         this.main = null

@@ -6,10 +6,19 @@ import type { Action, HostMessage, ViewMessage } from './protocol'
 
 export type ActionHandler = (action: Action, arg: string | undefined) => unknown
 
-/** The Backstage webview: the button band, the draft, the three next prompts, the eta band, the wipes. */
-export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Disposable {
+/** Whether this window is the Agents window, which has no activity bar, status bar or extension views. */
+export const isAgentsWindow = () => (vscode.workspace as { isAgentManaged?: boolean }).isAgentManaged === true
+
+/**
+ * The Backstage webview: the button band, the draft, the three next prompts, the eta band, the
+ * wipes. It lives in a side bar view, or in an editor tab where views are not available (the
+ * Agents window) or when asked; both can be open at once and show the same state.
+ */
+export class BackstagePanel implements vscode.WebviewViewProvider, vscode.WebviewPanelSerializer, vscode.Disposable {
   static readonly id = 'agentMods.backstage'
+  static readonly editorId = 'agentMods.backstageEditor'
   private view: vscode.WebviewView | undefined
+  private editor: vscode.WebviewPanel | undefined
   private readonly disposables: vscode.Disposable[] = []
 
   constructor(
@@ -25,34 +34,74 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Dispos
   }
 
   get isVisible() {
-    return this.view?.visible ?? false
+    return (this.view?.visible ?? false) || (this.editor?.visible ?? false)
+  }
+
+  get hasEditor() {
+    return this.editor !== undefined
   }
 
   dispose() {
+    this.editor?.dispose()
     this.disposables.forEach(item => item.dispose())
   }
 
   private post(message: HostMessage) {
     void this.view?.webview.postMessage(message)
+    void this.editor?.webview.postMessage(message)
   }
 
   resolveWebviewView(view: vscode.WebviewView) {
     this.view = view
+    this.attach(view.webview)
+    view.onDidDispose(() => (this.view = undefined), undefined, this.disposables)
+  }
+
+  /** Opens Backstage as an editor tab, or reveals the one already open. */
+  openEditor(column = vscode.ViewColumn.Active) {
+    if (this.editor) return this.editor.reveal(undefined, true)
+    const panel = vscode.window.createWebviewPanel(BackstagePanel.editorId, 'Backstage', { viewColumn: column, preserveFocus: true }, { retainContextWhenHidden: true })
+    this.adopt(panel)
+  }
+
+  /** Restores the editor tab after a reload. */
+  async deserializeWebviewPanel(panel: vscode.WebviewPanel) {
+    this.editor?.dispose()
+    this.adopt(panel)
+  }
+
+  /** Shows Backstage wherever this window can: the view, or an editor tab in the Agents window. */
+  async reveal() {
+    if (isAgentsWindow()) return this.openEditor()
+    await vscode.commands.executeCommand(`${BackstagePanel.id}.focus`)
+  }
+
+  private adopt(panel: vscode.WebviewPanel) {
+    this.editor = panel
+    panel.iconPath = vscode.Uri.joinPath(this.extensionUri, 'media', 'icon.png')
+    this.attach(panel.webview)
+    panel.onDidDispose(() => (this.editor = undefined), undefined, this.disposables)
+  }
+
+  private attach(webview: vscode.Webview) {
     const media = vscode.Uri.joinPath(this.extensionUri, 'media')
     const dist = vscode.Uri.joinPath(this.extensionUri, 'dist')
-    view.webview.options = { enableScripts: true, localResourceRoots: [media, dist] }
-    view.webview.html = this.html(view.webview)
-    view.webview.onDidReceiveMessage((message: ViewMessage) => {
-      if (message.type === 'ready') {
-        this.post({ type: 'state', state: this.store.state })
-        this.post({ type: 'draft', text: this.store.draft })
-      } else if (message.type === 'draft') this.onDraft(message.text)
-      else if (message.type === 'action') {
-        if (message.draft !== undefined) this.onDraft(message.draft)
-        void Promise.resolve(this.onAction(message.action, message.arg)).catch(error => void vscode.window.showErrorMessage(`Agent Mods: ${String(error)}`))
-      }
-    }, undefined, this.disposables)
-    view.onDidDispose(() => (this.view = undefined), undefined, this.disposables)
+    webview.options = { enableScripts: true, localResourceRoots: [media, dist] }
+    webview.html = this.html(webview)
+    webview.onDidReceiveMessage(
+      (message: ViewMessage) => {
+        if (message.type === 'ready') {
+          void webview.postMessage({ type: 'state', state: this.store.state } satisfies HostMessage)
+          void webview.postMessage({ type: 'draft', text: this.store.draft } satisfies HostMessage)
+        } else if (message.type === 'draft') this.onDraft(message.text)
+        else if (message.type === 'action') {
+          if (message.draft !== undefined) this.onDraft(message.draft)
+          void Promise.resolve(this.onAction(message.action, message.arg)).catch(error => void vscode.window.showErrorMessage(`Agent Mods: ${String(error)}`))
+        }
+      },
+      undefined,
+      this.disposables,
+    )
   }
 
   private html(webview: vscode.Webview) {

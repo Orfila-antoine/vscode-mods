@@ -46,10 +46,20 @@ The estimator is the original one, unchanged: tasks left in Claude's task list t
 
 When a new session starts (a new chat, `/clear`, `/new`), the Backstage view replays the previous conversation as text and plays one effect for 1.5 s: `blackhole`, `fall`, `dust`, `fade` or `tv`, random by default (`agentMods.wipe.effect`). **Agent Mods: Play a wipe…** plays one without clearing anything. The chat itself cannot be animated: the wipe plays in the view, when it is visible, as soon as the new session writes its first line.
 
+## In the Agents window
+
+The Agents window has no activity bar, no status bar and no side bar views for extensions, so Agent Mods shows Backstage two other ways there. On first start in that window it offers both:
+
+- **As a canvas** (recommended): canvases are the Agents window's own panels, next to a session. Agent Mods installs a small Copilot extension in `~/.copilot/extensions/agent-mods/` that declares the **Agent Mods Backstage** canvas; open it from a session's Canvas menu, or ask the agent to open Backstage. The panel is served by the Agent Mods extension itself, from `127.0.0.1` with a per-window token, and follows that session. There, clicking a suggestion or the `next:` step **sends it into the session** (a canvas can send but cannot fill the composer), and rewrites wait in the draft for **Send** (`Ctrl+Enter`). Canvases need a local session on the Copilot harness and `chat.canvases.enabled`, which Agent Mods offers to turn on; they also work in the Chat view of a normal window.
+- **As an editor tab**: **Agent Mods: Open Backstage in an editor tab**, or `agentMods.agentsWindow.openBackstage` set to `always`.
+
+Agent Mods declares Agents window support, so it is enabled there by default. **Agent Mods: Set up hooks…** installs or removes the canvas too.
+
 ## What it changes on your machine
 
 - **Reads**, locally: the agents' transcripts (below) and VS Code's chat storage for the current workspace, and `.beads/issues.jsonl` when a project has one.
-- **Writes, only after you accept**: `~/.copilot/hooks/agent-mods.json` (Copilot hooks that just exit, plus the cues as session context), and on request a `UserPromptSubmit` hook in `~/.claude/settings.json`. **Agent Mods: Remove hooks** takes both out.
+- **Writes, only after you accept**: `~/.copilot/hooks/agent-mods.json` (Copilot hooks that just exit, plus the cues as session context), the canvas extension in `~/.copilot/extensions/agent-mods/` (with the address and token of each window's loopback server in its `bridges/` folder), and on request a `UserPromptSubmit` hook in `~/.claude/settings.json`. **Agent Mods: Remove hooks** takes them all out.
+- **Listens**, only while the canvas is installed: a loopback HTTP server on `127.0.0.1` per window, which answers only requests carrying that window's random token.
 - **Sends**: only the model calls listed under [Model calls](#model-calls), through Copilot or your claude CLI. No telemetry, no other network access.
 - **Stores**: the eta history (the shape of each prompt, never its text) in VS Code's global storage.
 

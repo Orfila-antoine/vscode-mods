@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 
 import { isOn } from './features'
+import { canvasDir, installCanvas, isCanvasInstalled, removeCanvas } from './hooks/canvas'
 import { hookFilePath, installHookFile, readHookState, removeHookFile } from './hooks/copilot'
 import { installHook, isHookInstalled, settingsPath, uninstallHook } from './mods/cues/hook'
 
@@ -56,10 +57,55 @@ async function installCopilot() {
   }
 }
 
-type Item = vscode.QuickPickItem & { id: 'copilot' | 'claude' }
+const canvasSource = (extensionUri: vscode.Uri) => vscode.Uri.joinPath(extensionUri, 'canvas', 'extension.mjs').fsPath
 
-export async function setupHooks() {
-  const [copilot, claude] = await Promise.all([readHookState(), isHookInstalled()])
+function checkCanvasesSetting() {
+  if (vscode.workspace.getConfiguration('chat').get<boolean>('canvases.enabled') === true) return
+  void vscode.window
+    .showInformationMessage('Canvases are off (chat.canvases.enabled): turn them on to open Agent Mods Backstage next to a session.', 'Turn on')
+    .then(choice => {
+      if (choice) void vscode.workspace.getConfiguration('chat').update('canvases.enabled', true, vscode.ConfigurationTarget.Global)
+    })
+}
+
+async function installCanvasFrom(extensionUri: vscode.Uri) {
+  try {
+    await installCanvas(canvasSource(extensionUri))
+    checkCanvasesSetting()
+    void vscode.window.showInformationMessage('Agent Mods canvas installed: in a Copilot session, open it from the Canvas menu (Agent Mods Backstage).')
+    return true
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Could not install the canvas in ${canvasDir()}: ${String(error)}`)
+    return false
+  }
+}
+
+/** Keeps an installed canvas extension up to date with this version; installs nothing. */
+export async function syncCanvas(extensionUri: vscode.Uri) {
+  if (await isCanvasInstalled()) await installCanvas(canvasSource(extensionUri)).catch(() => undefined)
+}
+
+/** Offers once, in the Agents window, to install the canvas; returns whether it is installed. */
+export async function offerCanvas(context: vscode.ExtensionContext): Promise<boolean> {
+  if (context.globalState.get<boolean>('canvas.asked')) return false
+  const choice = await vscode.window.showInformationMessage(
+    'Show Agent Mods Backstage as a canvas next to your Copilot sessions?',
+    {
+      detail: `The Agents window has no side bar or status bar for extensions; canvases are its own panels. This adds a Copilot extension in ${canvasDir()}. Canvases need a local session on the Copilot harness and chat.canvases.enabled.`,
+    },
+    'Install',
+    'Use an editor tab',
+    'Not now',
+  )
+  if (choice !== 'Not now' && choice !== undefined) await context.globalState.update('canvas.asked', true)
+  if (choice !== 'Install') return false
+  return installCanvasFrom(context.extensionUri)
+}
+
+type Item = vscode.QuickPickItem & { id: 'copilot' | 'claude' | 'canvas' }
+
+export async function setupHooks(extensionUri: vscode.Uri) {
+  const [copilot, claude, canvas] = await Promise.all([readHookState(), isHookInstalled(), isCanvasInstalled()])
   const items: Item[] = [
     {
       id: 'copilot',
@@ -67,6 +113,13 @@ export async function setupHooks() {
       description: copilot.installed ? 'installed' : '',
       detail: `${hookFilePath()}: needed to follow Copilot chats${cuesEnabled() ? '; carries the cues as session context' : ''}`,
       picked: true,
+    },
+    {
+      id: 'canvas',
+      label: 'Agents window: Backstage canvas',
+      description: canvas ? 'installed' : '',
+      detail: `A Copilot extension in ${canvasDir()}: Backstage as a canvas next to Copilot sessions (Agents window and Chat view)`,
+      picked: canvas,
     },
     {
       id: 'claude',
@@ -81,6 +134,8 @@ export async function setupHooks() {
   const ids = new Set(chosen.map(item => item.id))
   if (ids.has('copilot')) await installCopilot()
   else if (copilot.installed) await removeHookFile()
+  if (ids.has('canvas') && !canvas) await installCanvasFrom(extensionUri)
+  else if (!ids.has('canvas') && canvas) await removeCanvas()
   try {
     if (ids.has('claude')) await installHook()
     else if (claude) await uninstallHook()
@@ -91,8 +146,8 @@ export async function setupHooks() {
 
 export async function removeHooks() {
   try {
-    await Promise.all([removeHookFile(), uninstallHook()])
-    void vscode.window.showInformationMessage('Agent Mods hooks removed (Copilot and Claude Code).')
+    await Promise.all([removeHookFile(), uninstallHook(), removeCanvas()])
+    void vscode.window.showInformationMessage('Agent Mods hooks and canvas removed (Copilot and Claude Code).')
   } catch (error) {
     void vscode.window.showErrorMessage(`Could not remove the hooks: ${String(error)}`)
   }

@@ -6,6 +6,7 @@
 - Marketplace-ready: README with screenshots and a section on what the extension changes on your machine, gallery banner, homepage and bugs links.
 - Release workflow: a `v*` tag publishes to the VS Code Marketplace (Trusted Publishing), to Open VSX (with an `OVSX_PAT` secret) and as a GitHub release.
 - A switch per feature (`agentMods.<mod>.<feature>`) and per mod (`agentMods.<mod>.enabled`), grouped by mod in the Settings editor; **Turn features on or off…** checklist and a settings gear at the top of the Backstage view. A feature that is off makes no model call and leaves the Command Palette.
+- Agents window: Agent Mods declares support (`capabilities.agentsWindow`), and Backstage shows there as an **Agent Mods Backstage canvas** — a Copilot extension installed in `~/.copilot/extensions/agent-mods/`, served by the VS Code extension from a token-protected loopback server, where suggestions and the draft are sent into the session — or as an editor tab (**Open Backstage in an editor tab**, `agentMods.agentsWindow.openBackstage`).
 - eta-band: each sub-agent on two lines, so names and tools stay readable in a narrow view.
 
 ## 0.2.0

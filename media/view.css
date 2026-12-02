@@ -1,5 +1,7 @@
 body {
   padding: 6px 10px 10px;
+  max-width: 760px;
+  margin: 0 auto;
   color: var(--vscode-foreground);
   font-family: var(--vscode-font-family);
   font-size: var(--vscode-font-size);

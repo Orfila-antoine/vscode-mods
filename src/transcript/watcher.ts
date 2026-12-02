@@ -119,6 +119,7 @@ export class TranscriptWatcher implements vscode.Disposable {
   private subagents = new Map<string, SubagentTail>()
   private readonly cwds = new Map<string, string | null>()
   private factsAt = 0
+  private pinned: string | null = null
   private timer: NodeJS.Timeout | undefined
   private isPolling = false
 
@@ -197,8 +198,23 @@ export class TranscriptWatcher implements vscode.Disposable {
     return out
   }
 
+  /** Follows this session (by id) instead of the latest one, while a canvas shows it; null to stop. */
+  pin(sessionId: string | null) {
+    this.pinned = sessionId
+    void this.poll()
+  }
+
   private async newest(): Promise<Candidate | null> {
     const all = (await Promise.all([this.claudeCandidates(), this.copilotCandidates(), this.copilotCliCandidates()])).flat()
+    if (this.pinned) {
+      const id = this.pinned
+      const pinned = all.find(item => (item.producer === 'copilot-cli' ? path.basename(path.dirname(item.file)) : path.basename(item.file, '.jsonl')) === id)
+      if (pinned) return pinned
+      // A canvas session outside this window's folders: its Copilot CLI transcript, if any.
+      const file = path.join(copilotHome(), 'session-state', id, 'events.jsonl')
+      const mtime = await mtimeOf(file)
+      if (mtime !== null) return { file, producer: 'copilot-cli', mtime }
+    }
     return all.reduce<Candidate | null>((best, item) => (!best || item.mtime > best.mtime ? item : best), null)
   }
 

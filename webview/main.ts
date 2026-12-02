@@ -5,6 +5,8 @@ import { EMPTY_VIEW, type Action, type HostMessage, type ViewMessage, type ViewS
 declare function acquireVsCodeApi(): { postMessage(message: ViewMessage): void }
 
 const vscode = acquireVsCodeApi()
+/** Served to the Agent Mods canvas rather than a VS Code webview: clicks send into the session. */
+const isCanvas = document.documentElement.classList.contains('canvas')
 const post = (message: ViewMessage) => vscode.postMessage(message)
 
 const IDEAS: [string, string][] = [
@@ -70,8 +72,9 @@ const button = (label: string, onClick: () => void, options: { hotkey?: string; 
 // ---------- draft (kept outside render so typing is never interrupted) ----------
 
 const draft = el('textarea', { class: 'draft', title: 'Draft your prompt, then ✨✏️ (Ctrl+Enter). The result also goes to the chat input.' }) as HTMLTextAreaElement
-draft.placeholder = 'Draft a prompt… (Ctrl+Enter: ✨✏️)'
+draft.placeholder = isCanvas ? 'Draft a prompt… (✨✏️ rewrites it, Ctrl+Enter sends it)' : 'Draft a prompt… (Ctrl+Enter: ✨✏️)'
 draft.rows = 3
+const sendRow = el('div', { class: 'send-row' }, button('Send ↵', () => act('sendDraft'), { title: 'Send the draft into this session (Ctrl+Enter)' }))
 let draftTimer: number | undefined
 draft.addEventListener('input', () => {
   window.clearTimeout(draftTimer)
@@ -80,14 +83,14 @@ draft.addEventListener('input', () => {
 draft.addEventListener('keydown', event => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault()
-    act('rewrite')
+    act(isCanvas ? 'sendDraft' : 'rewrite')
   }
 })
 
 const top = el('div', { class: 'top' })
 const suggest = el('section', { class: 'suggest' })
 const bottom = el('div', { class: 'bottom' })
-app.append(top, draft, suggest, bottom)
+app.append(top, draft, ...(isCanvas ? [sendRow] : []), suggest, bottom)
 
 // ---------- render ----------
 
@@ -176,7 +179,7 @@ function renderSuggest() {
   }
   suggest.replaceChildren(
     ...state.suggestions.map((line, i) =>
-      el('div', { class: 'row' }, button(String(i + 1), () => act('useSuggestion', String(i)), { hotkey: String(i + 1), class: 'key', title: `Put in the chat input (${i + 1})` }), el('span', { class: 'line', title: line, onClick: () => act('useSuggestion', String(i)) }, line)),
+      el('div', { class: 'row' }, button(String(i + 1), () => act('useSuggestion', String(i)), { hotkey: String(i + 1), class: 'key', title: isCanvas ? `Send to this session (${i + 1})` : `Put in the chat input (${i + 1})` }), el('span', { class: 'line', title: line, onClick: () => act('useSuggestion', String(i)) }, line)),
     ),
   )
 }
@@ -234,6 +237,7 @@ function renderBottom() {
 
 function render() {
   draft.hidden = !on('backstage.prompts')
+  sendRow.hidden = !on('backstage.prompts')
   renderTop()
   renderSuggest()
   renderBottom()
@@ -408,6 +412,8 @@ function playSparks(label: string) {
 // ---------- messages and keys ----------
 
 window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
+  // In the canvas, only the page's own bridge script posts state; the host frame does not.
+  if (isCanvas && event.source !== window) return
   const message = event.data
   if (message.type === 'state') {
     const wasSuggesting = state.isSuggesting

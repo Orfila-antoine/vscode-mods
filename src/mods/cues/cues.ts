@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import * as vscode from 'vscode'
 
-import { fillChat, toast } from '../../chat'
+import { deliver, toast, type Origin } from '../../chat'
 import { isOn } from '../../features'
 import type { Store } from '../../store'
 import type { SessionChange, TranscriptWatcher } from '../../transcript/watcher'
@@ -84,10 +84,10 @@ export class Cues implements vscode.Disposable {
     this.showFor(`$(rocket) ${label}`, PUSH_MS)
   }
 
-  async useNext() {
+  async useNext(origin: Origin = 'view') {
     if (!isOn('cues.next')) return toast('The Next: step is off (agentMods.cues.next).')
     if (!this.next) return toast('No Next: step yet. Run "Agent Mods: Set up hooks" so the agent ends each answer with one.')
-    await fillChat(this.next)
+    await deliver(this.next, origin)
   }
 
   private async onSession({ model, file }: SessionChange) {

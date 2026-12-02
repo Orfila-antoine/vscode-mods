@@ -1,0 +1,36 @@
+/* The Agent Mods canvas maps the canvas host's theme tokens onto the VS Code variables view.css uses. */
+:root.canvas {
+  color-scheme: light dark;
+  --vscode-foreground: var(--text-color-default, #cccccc);
+  --vscode-descriptionForeground: var(--text-color-muted, #9d9d9d);
+  --vscode-sideBar-background: var(--background-color-default, #1f1f1f);
+  --vscode-font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  --vscode-font-size: var(--text-body-medium, 13px);
+  --vscode-editor-font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  --vscode-focusBorder: var(--color-focus-outline, #0078d4);
+  --vscode-editorWidget-border: var(--border-color-default, #45454580);
+  --vscode-button-secondaryForeground: var(--text-color-default, #cccccc);
+  --vscode-button-secondaryBackground: color-mix(in srgb, var(--text-color-default, #cccccc) 12%, transparent);
+  --vscode-button-secondaryHoverBackground: color-mix(in srgb, var(--text-color-default, #cccccc) 20%, transparent);
+  --vscode-button-border: var(--border-color-default, transparent);
+  --vscode-input-background: color-mix(in srgb, var(--text-color-default, #cccccc) 8%, var(--background-color-default, #1f1f1f));
+  --vscode-input-foreground: var(--text-color-default, #cccccc);
+  --vscode-input-border: var(--border-color-default, #3c3c3c);
+  --vscode-textLink-foreground: var(--true-color-blue, #4daafc);
+  --vscode-textLink-activeForeground: var(--true-color-blue, #4daafc);
+  --vscode-textBlockQuote-background: color-mix(in srgb, var(--text-color-default, #cccccc) 6%, transparent);
+  --vscode-progressBar-background: var(--true-color-blue, #0078d4);
+  --vscode-charts-green: #3fb950;
+  --vscode-charts-yellow: #d29922;
+  --vscode-charts-red: var(--true-color-red, #f85149);
+  --vscode-charts-blue: var(--true-color-blue, #2f81f7);
+  --vscode-charts-purple: #a371f7;
+  --vscode-errorForeground: var(--true-color-red, #f85149);
+}
+
+:root.canvas body {
+  background: var(--background-color-default, #1f1f1f);
+  margin: 0;
+}
+
+.send-row { display: flex; justify-content: flex-end; margin-top: 4px; }

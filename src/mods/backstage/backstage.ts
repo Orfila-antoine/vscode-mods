@@ -1,6 +1,6 @@
 import * as vscode from 'vscode'
 
-import { fillChat, toast } from '../../chat'
+import { deliver, fillChat, toast, type Origin } from '../../chat'
 import { isOn, type Feature } from '../../features'
 import { backend } from '../../model/backend'
 import type { Store } from '../../store'
@@ -107,11 +107,11 @@ export class Backstage implements vscode.Disposable {
     if (!reply.ok) console.warn(`[agent-mods] suggestions failed: ${reply.reason}`)
   }
 
-  async useSuggestion(index: number) {
+  async useSuggestion(index: number, origin: Origin = 'view') {
     if (!this.allowed('backstage.suggestions')) return
     const line = this.store.state.suggestions[index]
     if (!line) return toast(`No suggestion ${index + 1}`)
-    await fillChat(line)
+    await deliver(line, origin)
   }
 
   private async withBusy<T>(status: string, work: () => Promise<T>) {
@@ -123,7 +123,7 @@ export class Backstage implements vscode.Disposable {
     }
   }
 
-  private async askModel(system: string, draft: string, status: string) {
+  private async askModel(system: string, draft: string, status: string, origin: Origin) {
     const previous = this.undo
     const task = draft.trim() ? `Rewrite this draft:\n<<<\n${draft}\n>>>` : 'There is no draft: write the prompt the developer most likely needs next.'
     await this.withBusy(status, async () => {
@@ -142,12 +142,17 @@ export class Backstage implements vscode.Disposable {
       this.undo = { draft: previous?.written === draft ? previous.draft : draft, written }
       this.store.setDraft(written)
       this.store.set({ canUndo: true })
-      await fillChat(written)
+      // In the canvas the result waits in the draft for Send: the SDK cannot fill the composer.
+      if (origin === 'view') await fillChat(written)
     })
   }
 
-  private async draftOrAsk(required: boolean): Promise<string | null> {
+  private async draftOrAsk(required: boolean, origin: Origin = 'view'): Promise<string | null> {
     if (this.store.draft.trim() || !required) return this.store.draft
+    if (origin === 'canvas') {
+      toast('Type a draft in Backstage first')
+      return null
+    }
     const typed = await vscode.window.showInputBox({ title: 'Agent Mods', prompt: 'The draft to rewrite', ignoreFocusOut: true })
     if (!typed?.trim()) return null
     this.store.setDraft(typed)
@@ -171,26 +176,26 @@ export class Backstage implements vscode.Disposable {
     this.refreshGauge()
   }
 
-  async rewrite() {
+  async rewrite(origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
-    const draft = await this.draftOrAsk(true)
-    if (draft) await this.askModel(fill(REFINER, { direction: REWRITE_DIRECTION }), draft, 'Rewriting…')
+    const draft = await this.draftOrAsk(true, origin)
+    if (draft) await this.askModel(fill(REFINER, { direction: REWRITE_DIRECTION }), draft, 'Rewriting…', origin)
   }
 
-  async refine(kind?: string) {
+  async refine(kind?: string, origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
     const idea = kind ? IDEAS[kind as keyof typeof IDEAS] : await this.pick('Refine', IDEAS)
     if (!idea) return
-    const draft = await this.draftOrAsk(true)
-    if (draft) await this.askModel(fill(REFINER, { direction: idea.direction }), draft, `${idea.label}…`)
+    const draft = await this.draftOrAsk(true, origin)
+    if (draft) await this.askModel(fill(REFINER, { direction: idea.direction }), draft, `${idea.label}…`, origin)
   }
 
-  async writePrompt(kind?: string) {
+  async writePrompt(kind?: string, origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
     const type = kind ? PROMPT_TYPES[kind as keyof typeof PROMPT_TYPES] : await this.pick('Prompt type', PROMPT_TYPES)
     if (!type) return
     const draft = (await this.draftOrAsk(false)) ?? ''
-    await this.askModel(fill(WRITER, type), draft, `${draft.trim() ? 'Rewriting' : 'Writing'} a ${type.label} prompt…`)
+    await this.askModel(fill(WRITER, type), draft, `${draft.trim() ? 'Rewriting' : 'Writing'} a ${type.label} prompt…`, origin)
   }
 
   private async pick<T extends { label: string }>(title: string, items: Record<string, T>): Promise<T | undefined> {
@@ -201,13 +206,23 @@ export class Backstage implements vscode.Disposable {
     return chosen?.item
   }
 
-  async undoWrite() {
+  async undoWrite(origin: Origin = 'view') {
     if (!this.undo) return
     const { draft } = this.undo
     this.undo = null
     this.store.setDraft(draft)
     this.store.set({ canUndo: false })
-    await fillChat(draft)
+    if (origin === 'view') await fillChat(draft)
+  }
+
+  /** The canvas's Send: the draft goes into the session. */
+  async sendDraft(origin: Origin = 'canvas') {
+    const text = this.store.draft.trim()
+    if (!text) return
+    await deliver(text, origin)
+    this.undo = null
+    this.store.setDraft('')
+    this.store.set({ canUndo: false })
   }
 
   /** The draft changed by hand: the rewrite can no longer be undone. */
@@ -257,11 +272,11 @@ export class Backstage implements vscode.Disposable {
     if (text?.trim()) await this.verify(text)
   }
 
-  async handoff() {
+  async handoff(origin: Origin = 'view') {
     if (!this.allowed('backstage.handoff')) return
     this.handoffArmedAt = Date.now()
     this.handoffSummary = null
-    await fillChat('/session-handoff')
+    await deliver('/session-handoff', origin)
     toast('Send /session-handoff: its summary will open a new chat. It needs a session-handoff skill whose answer starts with "# Session Handoff".')
   }
 

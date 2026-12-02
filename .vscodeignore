@@ -2,6 +2,7 @@
 !dist/extension.js
 !dist/webview.js
 !media/**
+!canvas/extension.mjs
 !package.json
 !README.md
 !CHANGELOG.md

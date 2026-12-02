@@ -60,6 +60,7 @@ export type Action =
   | 'wipe'
   | 'dismissVerdict'
   | 'features'
+  | 'sendDraft'
 
 export type HostMessage =
   | { type: 'state'; state: ViewState }

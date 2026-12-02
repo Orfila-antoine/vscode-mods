@@ -20,4 +20,21 @@ export async function fillChat(text: string, options: { newChat?: boolean } = {}
   return 'clipboard'
 }
 
+export type Origin = 'view' | 'canvas'
+let canvasSender: ((text: string) => boolean) | null = null
+
+/** Registers how a prompt reaches the session of a connected Agent Mods canvas. */
+export function setCanvasSender(sender: ((text: string) => boolean) | null) {
+  canvasSender = sender
+}
+
+/**
+ * Delivers a prompt the developer clicked. From the canvas, the click sends it into the canvas's
+ * session (the SDK can send but not fill a composer); from VS Code, it fills the chat input.
+ */
+export async function deliver(text: string, origin: Origin): Promise<'session' | 'chat' | 'clipboard'> {
+  if (origin === 'canvas' && canvasSender?.(text)) return 'session'
+  return fillChat(text)
+}
+
 export const toast = (message: string) => void vscode.window.showInformationMessage(message)

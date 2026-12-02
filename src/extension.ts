@@ -1,7 +1,10 @@
 import * as path from 'node:path'
 import * as vscode from 'vscode'
 
+import { Bridge } from './bridge'
+import { setCanvasSender, type Origin } from './chat'
 import { flags, isOn, pickFeatures } from './features'
+import { isCanvasInstalled } from './hooks/canvas'
 import { resetCliCheck } from './model/backend'
 import { Backstage } from './mods/backstage/backstage'
 import { Cues } from './mods/cues/cues'
@@ -10,8 +13,8 @@ import { EFFECT_NAMES, screenText } from './mods/wipe/effects'
 import { Store } from './store'
 import type { SessionModel } from './transcript/parse'
 import { TranscriptWatcher, transcriptsRoot, type Producer } from './transcript/watcher'
-import { offerCopilotHooks, removeHooks, setupHooks, syncCopilotHooks } from './setup'
-import { BackstagePanel } from './view/panel'
+import { offerCanvas, offerCopilotHooks, removeHooks, setupHooks, syncCanvas, syncCopilotHooks } from './setup'
+import { BackstagePanel, isAgentsWindow } from './view/panel'
 import type { Action } from './view/protocol'
 
 const PRODUCERS: Record<Producer, string> = { claude: 'Claude Code', copilot: 'Copilot', 'copilot-cli': 'Copilot CLI' }
@@ -31,30 +34,32 @@ export function activate(context: vscode.ExtensionContext) {
     store.post({ type: 'wipe', effect, text: screenText(model?.screen ?? []) })
   }
 
-  const onAction = async (action: Action, arg: string | undefined) => {
+  const onAction = async (action: Action, arg: string | undefined, origin: Origin = 'view') => {
     switch (action) {
       case 'rewrite':
-        return backstage.rewrite()
+        return backstage.rewrite(origin)
       case 'refine':
-        return backstage.refine(arg)
+        return backstage.refine(arg, origin)
       case 'write':
-        return backstage.writePrompt(arg)
+        return backstage.writePrompt(arg, origin)
       case 'verify':
         return backstage.verify()
       case 'refute':
         return backstage.refute()
       case 'undo':
-        return backstage.undoWrite()
+        return backstage.undoWrite(origin)
+      case 'sendDraft':
+        return backstage.sendDraft(origin)
       case 'handoff':
-        return backstage.handoff()
+        return backstage.handoff(origin)
       case 'carry':
         return backstage.carry()
       case 'suggest':
         return backstage.suggest()
       case 'useSuggestion':
-        return backstage.useSuggestion(Number(arg ?? 0))
+        return backstage.useSuggestion(Number(arg ?? 0), origin)
       case 'useNext':
-        return cues.useNext()
+        return cues.useNext(origin)
       case 'wipe':
         return vscode.commands.executeCommand('agentMods.wipe')
       case 'dismissVerdict':
@@ -66,6 +71,14 @@ export function activate(context: vscode.ExtensionContext) {
 
   store.set({ features: flags() })
   const panel = new BackstagePanel(context.extensionUri, store, onAction, text => backstage.onDraftEdited(text))
+  // The loopback server behind the Agent Mods canvas, started only while the canvas is installed.
+  const bridge = new Bridge(context.extensionUri, store, onAction, text => backstage.onDraftEdited(text), isAgentsWindow())
+  setCanvasSender(text => bridge.sendPrompt(text))
+  const syncBridge = async () => {
+    const wanted = await isCanvasInstalled()
+    if (wanted && !bridge.isRunning) await bridge.start().catch(error => console.error('[agent-mods] bridge failed', error))
+    if (!wanted && bridge.isRunning) await bridge.stop()
+  }
 
   context.subscriptions.push(
     store,
@@ -74,9 +87,15 @@ export function activate(context: vscode.ExtensionContext) {
     cues,
     eta,
     panel,
+    bridge,
+    bridge.onSession(id => watcher.pin(id)),
     vscode.window.registerWebviewViewProvider(BackstagePanel.id, panel, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewPanelSerializer(BackstagePanel.editorId, panel),
+    vscode.commands.registerCommand('agentMods.openBackstage', () => panel.openEditor()),
+    vscode.commands.registerCommand('agentMods.showBackstage', () => panel.reveal()),
     watcher.onSession(({ file, producer, previous, isNew }) => {
       store.set({ session: sessionLabel(file, producer) })
+      bridge.followedSession = producer === 'copilot-cli' ? path.basename(path.dirname(file)) : path.basename(file, '.jsonl')
       const effect = vscode.workspace.getConfiguration('agentMods').get<string>('wipe.effect') ?? 'random'
       if (isNew && previous && isOn('wipe.onNewSession') && effect !== 'off' && panel.isVisible) wipe(previous, effect)
     }),
@@ -104,12 +123,18 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('agentMods.useNext', () => cues.useNext()),
     vscode.commands.registerCommand('agentMods.features', () => pickFeatures()),
     vscode.commands.registerCommand('agentMods.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
-    vscode.commands.registerCommand('agentMods.setupHooks', () => setupHooks()),
-    vscode.commands.registerCommand('agentMods.removeHooks', () => removeHooks()),
+    vscode.commands.registerCommand('agentMods.setupHooks', async () => {
+      await setupHooks(context.extensionUri)
+      await syncBridge()
+    }),
+    vscode.commands.registerCommand('agentMods.removeHooks', async () => {
+      await removeHooks()
+      await syncBridge()
+    }),
     vscode.commands.registerCommand('agentMods.wipe', async () => {
       const effect = await vscode.window.showQuickPick(['random', ...EFFECT_NAMES], { title: 'Play a wipe (nothing is cleared)' })
       if (!effect) return
-      await vscode.commands.executeCommand('agentMods.backstage.focus')
+      await panel.reveal()
       setTimeout(() => wipe(watcher.model, effect), 150)
     }),
     vscode.commands.registerCommand('agentMods.showSession', () => {
@@ -121,7 +146,40 @@ export function activate(context: vscode.ExtensionContext) {
   )
 
   watcher.start()
+  void (async () => {
+    await syncCanvas(context.extensionUri)
+    await syncBridge()
+    if (isAgentsWindow() && !(await isCanvasInstalled())) {
+      if (await offerCanvas(context)) await syncBridge()
+      else void offerAgentsWindowEditor(context, panel)
+    }
+  })()
   void offerCopilotHooks(context)
+}
+
+/**
+ * The Agents window has no side bar views or status bar for extensions: Backstage opens as an
+ * editor tab there, on request, always or never (agentMods.agentsWindow.openBackstage).
+ */
+async function offerAgentsWindowEditor(context: vscode.ExtensionContext, panel: BackstagePanel) {
+  if (!isAgentsWindow() || panel.hasEditor) return
+  const config = vscode.workspace.getConfiguration('agentMods')
+  const mode = config.get<string>('agentsWindow.openBackstage') ?? 'ask'
+  if (mode === 'never') return
+  if (mode === 'always') return panel.openEditor()
+  if (context.globalState.get<boolean>('agentsWindow.asked')) return
+  const choice = await vscode.window.showInformationMessage(
+    'The Agents window has no side bar or status bar for extensions. Open Agent Mods Backstage as a tab?',
+    'Open',
+    'Always open',
+    'Never',
+  )
+  await context.globalState.update('agentsWindow.asked', true)
+  if (choice === 'Open') panel.openEditor()
+  if (choice === 'Always open' || choice === 'Never') {
+    await config.update('agentsWindow.openBackstage', choice === 'Never' ? 'never' : 'always', vscode.ConfigurationTarget.Global)
+    if (choice === 'Always open') panel.openEditor()
+  }
 }
 
 export function deactivate() {}
