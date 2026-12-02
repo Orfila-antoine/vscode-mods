@@ -62,12 +62,9 @@ When a new session starts (a new chat, `/clear`, `/new`), the Backstage view rep
 
 ## In the Agents window
 
-The Agents window has no activity bar, no status bar and no side bar views for extensions, so Agent Mods shows Backstage two other ways there. On first start in that window it offers both:
+The Agents window has no activity bar, no status bar and no side bar views for extensions, so Agent Mods lives there in the buttons under the chat input (✨ 🪄 ✏️ 💡 🔍) and their keys. Agent Mods declares Agents window support, so it is enabled there by default; if it is not, turn it on in **Customizations › Extensions** and select **Restart Extensions**, or set `"extensions.supportAgentsWindow": { "orfila-antoine.agent-mods": true }`. It must be installed in the default profile.
 
-- **As a canvas** (recommended): canvases are the Agents window's own panels, next to a session. Agent Mods installs a small Copilot extension in `~/.copilot/extensions/agent-mods/` that declares the **Agent Mods Backstage** canvas; open it from a session's Canvas menu, or ask the agent to open Backstage. The panel is served by the Agent Mods extension itself, from `127.0.0.1` with a per-window token, and follows that session. There, clicking a suggestion or the `next:` step **sends it into the session** (a canvas can send but cannot fill the composer), and rewrites wait in the draft for **Send** (`Ctrl+Enter`). Canvases need a local session on the Copilot harness and `chat.canvases.enabled`, which Agent Mods offers to turn on; they also work in the Chat view of a normal window.
-- **As an editor tab**: **Agent Mods: Open Backstage in an editor tab**, or `agentMods.agentsWindow.openBackstage` set to `always`.
-
-Agent Mods declares Agents window support, so it is enabled there by default. **Agent Mods: Set up hooks…** installs or removes the canvas too.
+To also see the Backstage view there, run **Agent Mods: Open Backstage in an editor tab**, or set `agentMods.agentsWindow.openBackstage` to `always`. **Agent Mods: Set up hooks…** can also install an **Agent Mods Backstage** canvas (a Copilot extension in `~/.copilot/extensions/agent-mods/`) for local sessions on the Copilot harness with `chat.canvases.enabled`; there, a click on a suggestion sends it into the session.
 
 ## What it changes on your machine
 

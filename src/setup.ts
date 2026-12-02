@@ -89,25 +89,6 @@ export async function syncCanvas(extensionUri: vscode.Uri) {
   if (await isCanvasInstalled()) await installCanvas(canvasSource(extensionUri)).catch(() => undefined)
 }
 
-/** Offers once, in the Agents window, to install the canvas; returns whether it is installed. */
-export async function offerCanvas(context: vscode.ExtensionContext): Promise<boolean> {
-  if (context.globalState.get<boolean>('canvas.asked')) return false
-  const install = vscode.l10n.t('Install')
-  const later = vscode.l10n.t('Not now')
-  const choice = await vscode.window.showInformationMessage(
-    vscode.l10n.t('Show Agent Mods Backstage as a canvas next to your Copilot sessions?'),
-    {
-      detail: vscode.l10n.t('The Agents window has no side bar or status bar for extensions; canvases are its own panels. This adds a Copilot extension in {0}. Canvases need a local session on the Copilot harness and chat.canvases.enabled.', canvasDir()),
-    },
-    install,
-    vscode.l10n.t('Use an editor tab'),
-    later,
-  )
-  if (choice !== later && choice !== undefined) await context.globalState.update('canvas.asked', true)
-  if (choice !== install) return false
-  return installCanvasFrom(context.extensionUri)
-}
-
 type Item = vscode.QuickPickItem & { id: 'copilot' | 'claude' | 'canvas' }
 
 export async function setupHooks(extensionUri: vscode.Uri) {

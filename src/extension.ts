@@ -13,7 +13,7 @@ import { EFFECT_NAMES, screenText } from './mods/wipe/effects'
 import { Store } from './store'
 import type { SessionModel } from './transcript/parse'
 import { TranscriptWatcher, transcriptsRoot, type Producer } from './transcript/watcher'
-import { offerCanvas, offerCopilotHooks, removeHooks, setupHooks, syncCanvas, syncCopilotHooks } from './setup'
+import { offerCopilotHooks, removeHooks, setupHooks, syncCanvas, syncCopilotHooks } from './setup'
 import { BackstagePanel, isAgentsWindow } from './view/panel'
 import type { Action } from './view/protocol'
 
@@ -156,35 +156,11 @@ export function activate(context: vscode.ExtensionContext) {
   void (async () => {
     await syncCanvas(context.extensionUri)
     await syncBridge()
-    if (isAgentsWindow() && !(await isCanvasInstalled())) {
-      if (await offerCanvas(context)) await syncBridge()
-      else void offerAgentsWindowEditor(context, panel)
-    }
+    // The Agents window has no side bar or status bar for extensions: Agent Mods lives there in the
+    // buttons under the chat input, and opens Backstage as a tab only when asked to.
+    if (isAgentsWindow() && vscode.workspace.getConfiguration('agentMods').get<string>('agentsWindow.openBackstage') === 'always') panel.openEditor()
   })()
   void offerCopilotHooks(context)
-}
-
-/**
- * The Agents window has no side bar views or status bar for extensions: Backstage opens as an
- * editor tab there, on request, always or never (agentMods.agentsWindow.openBackstage).
- */
-async function offerAgentsWindowEditor(context: vscode.ExtensionContext, panel: BackstagePanel) {
-  if (!isAgentsWindow() || panel.hasEditor) return
-  const config = vscode.workspace.getConfiguration('agentMods')
-  const mode = config.get<string>('agentsWindow.openBackstage') ?? 'ask'
-  if (mode === 'never') return
-  if (mode === 'always') return panel.openEditor()
-  if (context.globalState.get<boolean>('agentsWindow.asked')) return
-  const open = vscode.l10n.t('Open')
-  const always = vscode.l10n.t('Always open')
-  const never = vscode.l10n.t('Never')
-  const choice = await vscode.window.showInformationMessage(vscode.l10n.t('The Agents window has no side bar or status bar for extensions. Open Agent Mods Backstage as a tab?'), open, always, never)
-  await context.globalState.update('agentsWindow.asked', true)
-  if (choice === open) panel.openEditor()
-  if (choice === always || choice === never) {
-    await config.update('agentsWindow.openBackstage', choice === never ? 'never' : 'always', vscode.ConfigurationTarget.Global)
-    if (choice === always) panel.openEditor()
-  }
 }
 
 export function deactivate() {}

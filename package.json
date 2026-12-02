@@ -325,16 +325,14 @@
           "agentMods.agentsWindow.openBackstage": {
             "type": "string",
             "enum": [
-              "ask",
-              "always",
-              "never"
+              "never",
+              "always"
             ],
             "enumDescriptions": [
-              "%config.agentsWindow.openBackstage.enum.ask%",
-              "%config.agentsWindow.openBackstage.enum.always%",
-              "%config.agentsWindow.openBackstage.enum.never%"
+              "%config.agentsWindow.openBackstage.enum.never%",
+              "%config.agentsWindow.openBackstage.enum.always%"
             ],
-            "default": "ask",
+            "default": "never",
             "order": 8,
             "markdownDescription": "%config.agentsWindow.openBackstage.markdownDescription%"
           }
@@ -564,27 +562,27 @@
         {
           "command": "agentMods.composer.rewrite",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
-          "group": "agentMods@1"
+          "group": "navigation@100"
         },
         {
           "command": "agentMods.composer.refine",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
-          "group": "agentMods@2"
+          "group": "navigation@101"
         },
         {
           "command": "agentMods.composer.write",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
-          "group": "agentMods@3"
+          "group": "navigation@102"
         },
         {
           "command": "agentMods.composer.suggestions",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions && agentMods.hasSuggestions",
-          "group": "agentMods@4"
+          "group": "navigation@103"
         },
         {
           "command": "agentMods.verify",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify",
-          "group": "agentMods@5"
+          "group": "navigation@104"
         }
       ]
     }

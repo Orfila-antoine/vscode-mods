@@ -15,3 +15,9 @@ test('menus and keybindings only name declared commands', () => {
   const used = [...Object.values(manifest.contributes.menus).flat(), ...manifest.contributes.keybindings].map(item => item.command)
   for (const command of used) expect(declared.has(command), command).toBe(true)
 })
+
+test('the chat input buttons are in the navigation group, shown as icons rather than under "…"', () => {
+  const items = manifest.contributes.menus['chat/input/status'] as { command: string; group?: string }[]
+  expect(items.length).toBeGreaterThan(0)
+  for (const item of items) expect(item.group ?? '', item.command).toMatch(/^navigation(@\d+)?$/)
+})
