@@ -8,6 +8,7 @@
     "name": "Antoine Orfila"
   },
   "license": "MIT",
+  "preview": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/Orfila-antoine/vscode-mods.git"

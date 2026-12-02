@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- Flagged as Preview on the Marketplace.
 - Renamed **Agent Mods — Copilot & Claude Code** (`orfila-antoine.agent-mods`); settings and commands move from `claudeMods.*` to `agentMods.*`. The Copilot hooks file becomes `~/.copilot/hooks/agent-mods.json` (the old one is removed), and the old cues hook in `~/.claude/settings.json` is still recognised for removal.
 - Marketplace-ready: README with screenshots and a section on what the extension changes on your machine, gallery banner, homepage and bugs links.
 - Release workflow: a `v*` tag publishes to the VS Code Marketplace (Trusted Publishing), to Open VSX (with an `OVSX_PAT` secret) and as a GitHub release.
