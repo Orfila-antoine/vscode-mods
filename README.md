@@ -30,11 +30,13 @@ Keys in the Backstage view: `r` rewrite · `i` Refine… · `w` Write prompt… 
 
 ### On the chat input
 
-Three buttons sit in the toolbar under the chat input, and keys work while the input has focus:
+Buttons sit in the toolbar under the chat input, and keys work while the input has focus:
 
 | Button | Key | |
 |---|---|---|
-| ✨ `$(sparkle)` | `Ctrl+Alt+R` | Rewrites what you typed in the chat input and puts the result back in its place. `Ctrl+Alt+I` refines it in a direction, `Ctrl+Alt+W` writes it as a prompt type. |
+| ✨ `$(sparkle)` | `Ctrl+Alt+R` | Rewrites what you typed in the chat input, clear and precise, and puts the result back in its place. |
+| 🪄 `$(wand)` | `Ctrl+Alt+I` | Refines it in a direction: Clarify, Simplify, Distill, Focus, Harden, Expand, Overdrive. |
+| ✏️ `$(edit)` | `Ctrl+Alt+W` | Writes it as a prompt type (Question, Bug fix, Feature…), from scratch when the input is empty. |
 | 💡 `$(lightbulb)` | `Ctrl+Alt+N` | Picks one of the three next prompts, or the `Next:` step, into the chat input. Shown once there are some. |
 | 🔍 `$(search)` | `Ctrl+Alt+V` | Verify. |
 

@@ -7,7 +7,7 @@
 - Release workflow: a `v*` tag publishes to the VS Code Marketplace (Trusted Publishing), to Open VSX (with an `OVSX_PAT` secret) and as a GitHub release.
 - A switch per feature (`agentMods.<mod>.<feature>`) and per mod (`agentMods.<mod>.enabled`), grouped by mod in the Settings editor; **Turn features on or off…** checklist and a settings gear at the top of the Backstage view. A feature that is off makes no model call and leaves the Command Palette.
 - Agents window: Agent Mods declares support (`capabilities.agentsWindow`), and Backstage shows there as an **Agent Mods Backstage canvas** — a Copilot extension installed in `~/.copilot/extensions/agent-mods/`, served by the VS Code extension from a token-protected loopback server, where suggestions and the draft are sent into the session — or as an editor tab (**Open Backstage in an editor tab**, `agentMods.agentsWindow.openBackstage`).
-- On the chat input: ✨ rewrite, 💡 next prompts and 🔍 Verify buttons in the toolbar under it (`chat/input/status`), and `Ctrl+Alt+R/I/W/N` while it has focus. Rewrites read what is typed there and put the result back in place.
+- On the chat input: ✨ rewrite, 🪄 refine, ✏️ write prompt, 💡 next prompts and 🔍 Verify buttons in the toolbar under it (`chat/input/status`), and `Ctrl+Alt+R/I/W/N` while it has focus. Rewrites read what is typed there and put the result back in place.
 - `agentMods.insertMode` `auto` (new default) types into the composer in the Agents window, where opening the chat with a query does not reach it, guarded: typing that lands in a file is undone.
 - eta-band: each sub-agent on two lines, so names and tools stay readable in a narrow view.
 

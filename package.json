@@ -77,13 +77,13 @@
       },
       {
         "command": "agentMods.composer.refine",
-        "title": "Refine the chat input…",
+        "title": "Refine the chat input… (🪄)",
         "category": "Agent Mods",
         "icon": "$(wand)"
       },
       {
         "command": "agentMods.composer.write",
-        "title": "Write a prompt in the chat input…",
+        "title": "Write a prompt in the chat input… (✏️)",
         "category": "Agent Mods",
         "icon": "$(edit)"
       },
@@ -566,14 +566,24 @@
           "group": "agentMods@1"
         },
         {
+          "command": "agentMods.composer.refine",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
+          "group": "agentMods@2"
+        },
+        {
+          "command": "agentMods.composer.write",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
+          "group": "agentMods@3"
+        },
+        {
           "command": "agentMods.composer.suggestions",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions && agentMods.hasSuggestions",
-          "group": "agentMods@2"
+          "group": "agentMods@4"
         },
         {
           "command": "agentMods.verify",
           "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify",
-          "group": "agentMods@3"
+          "group": "agentMods@5"
         }
       ]
     }
