@@ -71,5 +71,6 @@
   "config.mirror.enabled.markdownDescription": "Mirror: turn it on or off.",
   "config.mirror.spiral.markdownDescription": "After each answer, spot a spiral (the same request, the same answer or the same tool failing three times) and offer **Break the loop**, which puts a prompt in the chat input. No model call.",
   "command.mirror.break.title": "Break the loop",
-  "command.eta.show.title": "Time left in the turn"
+  "command.eta.show.title": "Time left in the turn",
+  "command.showLog.title": "Show the log"
 }

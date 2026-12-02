@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 
 import { deliver, fillChat, toast, type Origin } from '../../chat'
 import { readComposer } from '../../composer'
+import { log } from '../../log'
 import { isOn, type Feature } from '../../features'
 import { backend } from '../../model/backend'
 import type { Store } from '../../store'
@@ -105,7 +106,7 @@ export class Backstage implements vscode.Disposable {
     if (lines.length > 0 && this.model) {
       void this.context.workspaceState.update(`suggestions:${this.watcher.file}`, { count: this.model.messages.length, lines })
     }
-    if (!reply.ok) console.warn(`[agent-mods] suggestions failed: ${reply.reason}`)
+    if (!reply.ok) log().warn(`suggestions failed: ${reply.reason}`)
   }
 
   async useSuggestion(index: number, origin: Origin = 'view') {
@@ -118,7 +119,8 @@ export class Backstage implements vscode.Disposable {
   private async withBusy<T>(status: string, work: () => Promise<T>) {
     this.store.set({ busy: status })
     try {
-      return await work()
+      // A progress notification: the Backstage tab and the status bar may be nowhere in sight.
+      return await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Agent Mods: ${status}` }, work)
     } finally {
       this.store.set({ busy: null })
     }
@@ -137,6 +139,7 @@ export class Backstage implements vscode.Disposable {
         cwd: this.cwd(),
       })
       this.store.set({ backend: reply.ok ? (reply.via ?? engine.name) : engine.name })
+      log().info(`${engine.name}: ${reply.ok ? `ok via ${reply.via ?? engine.name}` : `failed: ${reply.reason}`}`)
       if (!reply.ok) return toast(vscode.l10n.t('Rewrite failed: {0}', reply.reason))
       if (this.store.draft !== draft) return toast(vscode.l10n.t('The draft changed while it was being rewritten: kept yours'))
       const written = reply.text.trim()
@@ -214,6 +217,7 @@ export class Backstage implements vscode.Disposable {
   async fromComposer(kind: 'rewrite' | 'refine' | 'write' = 'rewrite') {
     if (!this.allowed('backstage.prompts')) return
     const typed = await readComposer()
+    log().info(`chat input read: ${typed === null ? 'failed' : `${typed.length} chars`}`)
     if (typed === null) return toast(vscode.l10n.t('Could not read the chat input'))
     if (typed.length > 20_000) return toast(vscode.l10n.t('The chat input is too long to rewrite'))
     if (!typed.trim() && kind !== 'write') return toast(vscode.l10n.t('Type a draft in the chat input first'))

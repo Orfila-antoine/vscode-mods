@@ -1,6 +1,8 @@
 import * as path from 'node:path'
 import * as vscode from 'vscode'
 
+import { command, log } from './log'
+
 import { Bridge } from './bridge'
 import { setCanvasSender, type Origin } from './chat'
 import { flags, isOn, pickFeatures } from './features'
@@ -94,11 +96,13 @@ export function activate(context: vscode.ExtensionContext) {
     bridge,
     bridge.onSession(id => watcher.pin(id)),
     vscode.window.registerWebviewPanelSerializer(BackstagePanel.editorId, panel),
-    vscode.commands.registerCommand('agentMods.openBackstage', () => panel.openEditor()),
-    vscode.commands.registerCommand('agentMods.composer.rewrite', () => backstage.fromComposer('rewrite')),
-    vscode.commands.registerCommand('agentMods.composer.refine', () => backstage.fromComposer('refine')),
-    vscode.commands.registerCommand('agentMods.composer.write', () => backstage.fromComposer('write')),
-    vscode.commands.registerCommand('agentMods.composer.suggestions', () => backstage.pickSuggestion(store.state.next)),
+    log(),
+    command('agentMods.showLog', () => log().show()),
+    command('agentMods.openBackstage', () => panel.openEditor()),
+    command('agentMods.composer.rewrite', () => backstage.fromComposer('rewrite')),
+    command('agentMods.composer.refine', () => backstage.fromComposer('refine')),
+    command('agentMods.composer.write', () => backstage.fromComposer('write')),
+    command('agentMods.composer.suggestions', () => backstage.pickSuggestion(store.state.next)),
     store.onChange(state => {
       // Context keys for the buttons under the chat input, set only when they change.
       const keys: Record<string, boolean> = {
@@ -112,7 +116,7 @@ export function activate(context: vscode.ExtensionContext) {
         void vscode.commands.executeCommand('setContext', key, value)
       }
     }),
-    vscode.commands.registerCommand('agentMods.showBackstage', () => panel.reveal()),
+    command('agentMods.showBackstage', () => panel.reveal()),
     watcher.onSession(({ file, producer, previous, isNew }) => {
       store.set({ session: sessionLabel(file, producer) })
       bridge.followedSession = producer === 'copilot-cli' ? path.basename(path.dirname(file)) : path.basename(file, '.jsonl')
@@ -129,37 +133,37 @@ export function activate(context: vscode.ExtensionContext) {
       }
       if (event.affectsConfiguration('agentMods.cues')) void syncCopilotHooks()
     }),
-    vscode.commands.registerCommand('agentMods.rewrite', () => backstage.rewrite()),
-    vscode.commands.registerCommand('agentMods.refine', () => backstage.refine()),
-    vscode.commands.registerCommand('agentMods.writePrompt', () => backstage.writePrompt()),
-    vscode.commands.registerCommand('agentMods.verify', () => backstage.verify()),
-    vscode.commands.registerCommand('agentMods.refute', () => backstage.refute()),
-    vscode.commands.registerCommand('agentMods.undo', () => backstage.undoWrite()),
-    vscode.commands.registerCommand('agentMods.handoff', () => backstage.handoff('composer')),
-    vscode.commands.registerCommand('agentMods.mirror.break', () => mirror.breakLoop()),
-    vscode.commands.registerCommand('agentMods.eta.show', () => eta.show()),
-    vscode.commands.registerCommand('agentMods.suggest', () => backstage.suggest()),
-    vscode.commands.registerCommand('agentMods.sendSuggestion1', () => backstage.useSuggestion(0)),
-    vscode.commands.registerCommand('agentMods.sendSuggestion2', () => backstage.useSuggestion(1)),
-    vscode.commands.registerCommand('agentMods.sendSuggestion3', () => backstage.useSuggestion(2)),
-    vscode.commands.registerCommand('agentMods.useNext', () => cues.useNext()),
-    vscode.commands.registerCommand('agentMods.features', () => pickFeatures()),
-    vscode.commands.registerCommand('agentMods.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
-    vscode.commands.registerCommand('agentMods.setupHooks', async () => {
+    command('agentMods.rewrite', () => backstage.rewrite()),
+    command('agentMods.refine', () => backstage.refine()),
+    command('agentMods.writePrompt', () => backstage.writePrompt()),
+    command('agentMods.verify', () => backstage.verify()),
+    command('agentMods.refute', () => backstage.refute()),
+    command('agentMods.undo', () => backstage.undoWrite()),
+    command('agentMods.handoff', () => backstage.handoff('composer')),
+    command('agentMods.mirror.break', () => mirror.breakLoop()),
+    command('agentMods.eta.show', () => eta.show()),
+    command('agentMods.suggest', () => backstage.suggest()),
+    command('agentMods.sendSuggestion1', () => backstage.useSuggestion(0)),
+    command('agentMods.sendSuggestion2', () => backstage.useSuggestion(1)),
+    command('agentMods.sendSuggestion3', () => backstage.useSuggestion(2)),
+    command('agentMods.useNext', () => cues.useNext()),
+    command('agentMods.features', () => pickFeatures()),
+    command('agentMods.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
+    command('agentMods.setupHooks', async () => {
       await setupHooks(context.extensionUri)
       await syncBridge()
     }),
-    vscode.commands.registerCommand('agentMods.removeHooks', async () => {
+    command('agentMods.removeHooks', async () => {
       await removeHooks()
       await syncBridge()
     }),
-    vscode.commands.registerCommand('agentMods.wipe', async () => {
+    command('agentMods.wipe', async () => {
       const effect = await vscode.window.showQuickPick(['random', ...EFFECT_NAMES], { title: vscode.l10n.t('Play a wipe (nothing is cleared)') })
       if (!effect) return
       await panel.reveal()
       setTimeout(() => wipe(watcher.model, effect), 150)
     }),
-    vscode.commands.registerCommand('agentMods.showSession', () => {
+    command('agentMods.showSession', () => {
       const file = watcher.file
       void vscode.window.showInformationMessage(
         file ? vscode.l10n.t('Following {0}: {1}', watcher.producer ? PRODUCERS[watcher.producer] : '', file) : vscode.l10n.t('No session found: Claude Code transcripts under {0}, Copilot transcripts need the Copilot hooks ("Agent Mods: Set up hooks").', transcriptsRoot()),

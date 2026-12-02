@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 
 import { writeComposer } from './composer'
+import { log } from './log'
 
 const isAgentsWindow = () => (vscode.workspace as { isAgentManaged?: boolean }).isAgentManaged === true
 
@@ -48,8 +49,17 @@ export function setCanvasSender(sender: ((text: string) => boolean) | null) {
 export async function deliver(text: string, origin: Origin): Promise<'session' | 'chat' | 'clipboard'> {
   if (origin === 'canvas' && canvasSender?.(text)) return 'session'
   // From the chat input, the result goes back into that same input.
-  if (origin === 'composer' && (await writeComposer(text))) return 'chat'
-  return fillChat(text)
+  if (origin === 'composer') {
+    const written = await writeComposer(text)
+    log().info(`chat input write: ${written ? 'ok' : 'refused, falling back'}`)
+    if (written) return 'chat'
+  }
+  const via = await fillChat(text)
+  log().info(`prompt delivered via ${via}`)
+  return via
 }
 
-export const toast = (message: string) => void vscode.window.showInformationMessage(message)
+export const toast = (message: string) => {
+  log().info(`notice: ${message}`)
+  void vscode.window.showInformationMessage(message)
+}

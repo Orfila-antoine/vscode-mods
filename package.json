@@ -180,6 +180,11 @@
         "title": "%command.eta.show.title%",
         "category": "%command.category%",
         "icon": "$(watch)"
+      },
+      {
+        "command": "agentMods.showLog",
+        "title": "%command.showLog.title%",
+        "category": "%command.category%"
       }
     ],
     "keybindings": [

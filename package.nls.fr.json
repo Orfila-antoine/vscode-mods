@@ -71,5 +71,6 @@
   "config.mirror.enabled.markdownDescription": "Mirror : l'activer ou le désactiver.",
   "config.mirror.spiral.markdownDescription": "Après chaque réponse, repérer une spirale (la même demande, la même réponse ou le même outil en échec trois fois) et proposer **Casser la boucle**, qui met un prompt dans le champ du chat. Aucun appel modèle.",
   "command.mirror.break.title": "Casser la boucle",
-  "command.eta.show.title": "Temps restant du tour"
+  "command.eta.show.title": "Temps restant du tour",
+  "command.showLog.title": "Afficher le journal"
 }

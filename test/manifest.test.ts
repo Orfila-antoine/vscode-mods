@@ -6,7 +6,7 @@ const manifest = JSON.parse(read('package.json')) as { contributes: { commands: 
 
 test('every declared command is registered, and every registered command is declared', () => {
   const declared = new Set(manifest.contributes.commands.map(item => item.command))
-  const registered = new Set([...read('src/extension.ts').matchAll(/registerCommand\('([^']+)'/g)].map(match => match[1]!))
+  const registered = new Set([...read('src/extension.ts').matchAll(/(?:registerCommand|\bcommand)\('([^']+)'/g)].map(match => match[1]!))
   expect([...declared].sort()).toEqual([...registered].sort())
 })
 
