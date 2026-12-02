@@ -181,9 +181,15 @@ npm run package      # typecheck, test, production build, agent-mods-<version>.v
 
 ### Release
 
-`.github/workflows/publish.yml` publishes a tag `v<version>` (or a manual run) to the VS Code Marketplace through Trusted Publishing, with no stored secret, to Open VSX when the `OVSX_PAT` secret is set, and as a GitHub release with the VSIX attached. Bump `version` in `package.json`, add the `CHANGELOG.md` entry, then `git tag v<version> && git push origin v<version>`. The one-time setup is at the top of the workflow.
+Versions come from the commits and the branch, GitVersion-style (`scripts/version.mjs`), and `.github/workflows/publish.yml` does the rest on every push: it stamps the version, publishes to the VS Code Marketplace through Trusted Publishing (no stored secret) and to Open VSX when the `OVSX_PAT` secret is set, then creates the tag and the GitHub release with notes grouped from the commits.
 
-Two channels, as the Marketplace recommends (it takes no `-beta` suffix): an **even minor** version (0.4.x, 0.6.x) is a release, an **odd minor** version (0.5.x, 0.7.x) a pre-release, offered to those who pick **Switch to Pre-Release Version** on the extension. The workflow reads the channel from the version; `npm run package:pre` builds a pre-release VSIX locally.
+| Branch | Channel | Version |
+|---|---|---|
+| `main` | release | `feat:` → next even minor (0.4.3 → 0.6.0); `fix:`, `perf:` or a non-conventional commit → next patch (0.4.0 → 0.4.1); a breaking change (`feat!:`, `BREAKING CHANGE:`) → next major from 1.0 |
+| `next` | pre-release | the odd minor above the latest release: 0.5.0, 0.5.1… (shown to those who pick **Switch to Pre-Release Version**) |
+| others | none | CI only |
+
+The Marketplace takes no `-beta` suffix, hence its convention: even minor for releases, odd minor for pre-releases. Commits that are only `docs:`, `chore:`, `ci:`, `test:`, `build:`, `style:` or `refactor:` release nothing, nor does a head commit with `[skip release]`. With no tag yet, the first release is `package.json`'s version. **Run workflow** on the Publish workflow publishes `main`'s state by hand. `npm run package:pre` builds a pre-release VSIX locally.
 
 ## Languages
 

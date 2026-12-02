@@ -1,25 +1,25 @@
-# Publishes a tagged version to the VS Code Marketplace (Trusted Publishing, no secret), to
-# Open VSX when the OVSX_PAT secret is set, and as a GitHub release with the VSIX attached.
+# Releases from the branches, GitVersion-style: scripts/version.mjs reads the Conventional Commits
+# since the last tag and the branch, then this workflow stamps the version, publishes to the VS
+# Code Marketplace (Trusted Publishing, no stored secret) and to Open VSX (when the OVSX_PAT
+# secret is set), and creates the tag and the GitHub release itself.
+#
+#   main -> release on an even minor (feat: 0.4.x -> 0.6.0, fix: 0.4.0 -> 0.4.1)
+#   next -> pre-release on the odd minor above (0.5.0, 0.5.1, ...)
+#
+# docs/chore/ci/test/build/style/refactor commits alone release nothing; neither does a head
+# commit with [skip release]. Run it by hand from the Actions tab to publish main's state.
 #
 # One-time setup:
 # - Marketplace: publisher "orfila-antoine" > Trusted Publishing > Create, with owner
-#   Orfila-antoine, repository vscode-mods, workflow publish.yml, no environment. A private
-#   repository must run this workflow within 48 hours of creating the policy.
+#   Orfila-antoine, repository vscode-mods, workflow publish.yml, no environment.
 # - Open VSX (optional): create the "orfila-antoine" namespace, then add the token as the
 #   OVSX_PAT repository secret.
-#
-# Channels follow the Marketplace convention: an even minor version (0.4.x, 0.6.x) is a release,
-# an odd minor version (0.5.x, 0.7.x) a pre-release, offered to those who pick
-# "Switch to Pre-Release Version". The Marketplace takes no "-beta" suffix.
-#
-# Release: bump "version" in package.json and CHANGELOG.md, commit, then
-#   git tag v<version> && git push origin v<version>
 
 name: Publish
 
 on:
   push:
-    tags: ['v*']
+    branches: [main, next]
   workflow_dispatch:
 
 permissions: {}
@@ -36,60 +36,59 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
 
-      - name: Check that the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
-            exit 1
-          fi
+      - name: Pick the version from the commits and the branch
+        id: version
+        run: node scripts/version.mjs --branch "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Pick the channel from the minor version
-        id: channel
-        run: |
-          minor="$(node -p "require('./package.json').version.split('.')[1]")"
-          if [ $((minor % 2)) -eq 1 ]; then
-            echo "flag=--pre-release" >> "$GITHUB_OUTPUT"
-            echo "name=pre-release" >> "$GITHUB_OUTPUT"
-          else
-            echo "flag=" >> "$GITHUB_OUTPUT"
-            echo "name=release" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Nothing to release
+        if: steps.version.outputs.release != 'true'
+        env:
+          REASON: ${{ steps.version.outputs.reason }}
+        run: echo "::notice::No release ($REASON)"
 
-      - name: Typecheck, test and package (${{ steps.channel.outputs.name }})
-        run: npm run ${{ steps.channel.outputs.flag && 'package:pre' || 'package' }}
+      - name: Stamp ${{ steps.version.outputs.version }} (${{ steps.version.outputs.channel }})
+        if: steps.version.outputs.release == 'true'
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Typecheck, test and package
+        if: steps.version.outputs.release == 'true'
+        run: npm run ${{ steps.version.outputs.flag && 'package:pre' || 'package' }}
 
       - name: Locate the VSIX
+        if: steps.version.outputs.release == 'true'
         id: vsix
         run: echo "path=$(ls *.vsix | head -n 1)" >> "$GITHUB_OUTPUT"
 
       - name: Publish to the VS Code Marketplace
-        run: npx vsce publish --oidc --skip-duplicate ${{ steps.channel.outputs.flag }} --packagePath "${{ steps.vsix.outputs.path }}"
+        if: steps.version.outputs.release == 'true'
+        run: npx vsce publish --oidc --skip-duplicate ${{ steps.version.outputs.flag }} --packagePath "${{ steps.vsix.outputs.path }}"
 
       - name: Publish to Open VSX
+        if: steps.version.outputs.release == 'true' && env.OVSX_PAT != ''
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        if: env.OVSX_PAT != ''
-        run: npx ovsx publish "${{ steps.vsix.outputs.path }}" --skip-duplicate ${{ steps.channel.outputs.flag }}
+        run: npx ovsx publish "${{ steps.vsix.outputs.path }}" --skip-duplicate ${{ steps.version.outputs.flag }}
 
-      - name: Create the GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Tag and create the GitHub release
+        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ steps.version.outputs.notes }}
         run: |
-          notes="$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)"
-          # A release created from the GitHub UI already exists: attach the VSIX to it.
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --clobber
-          else
-            prerelease=""
-            [ -n "${{ steps.channel.outputs.flag }}" ] && prerelease="--prerelease"
-            gh release create "$GITHUB_REF_NAME" "${{ steps.vsix.outputs.path }}" --title "$GITHUB_REF_NAME" --notes "${notes:-See CHANGELOG.md}" --verify-tag $prerelease
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "v$VERSION"
+          git push origin "v$VERSION"
+          prerelease=""
+          [ -n "${{ steps.version.outputs.flag }}" ] && prerelease="--prerelease"
+          gh release create "v$VERSION" "${{ steps.vsix.outputs.path }}" --title "v$VERSION" --notes "$NOTES" --verify-tag $prerelease
