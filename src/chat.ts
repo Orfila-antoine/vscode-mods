@@ -28,7 +28,7 @@ export async function fillChat(text: string, options: { newChat?: boolean } = {}
     }
   }
   await vscode.env.clipboard.writeText(text)
-  vscode.window.setStatusBarMessage('$(clippy) Prompt copied: paste it in the chat', 4000)
+  vscode.window.setStatusBarMessage(`$(clippy) ${vscode.l10n.t('Prompt copied: paste it in the chat')}`, 4000)
   return 'clipboard'
 }
 

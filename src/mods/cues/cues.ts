@@ -12,6 +12,23 @@ const START_LINE_MS = 20_000
 const PUSH_MS = 3_000
 
 /** cues: the Next: step under the prompt, a start-of-session line, sparks on git push. */
+/** The push label of cues/logic.ts, in the display language. */
+export function localizePush(label: string): string {
+  const range = /^pushed (\S+) -> (\S+)$/.exec(label)
+  if (range) return vscode.l10n.t('pushed {0} -> {1}', range[1]!, range[2]!)
+  const created = /^pushed new branch (\S+)$/.exec(label)
+  if (created) return vscode.l10n.t('pushed new branch {0}', created[1]!)
+  return vscode.l10n.t('pushed')
+}
+
+/** The bead line of cues/logic.ts ("Resume: …" or "Start: …"), in the display language. */
+function localizeStart(line: string | null): string | null {
+  if (!line) return null
+  const found = /^(Resume|Start): (.*)$/.exec(line)
+  if (!found) return line
+  return found[1] === 'Resume' ? vscode.l10n.t('Resume: {0}', found[2]!) : vscode.l10n.t('Start: {0}', found[2]!)
+}
+
 export class Cues implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem('agentMods.next', vscode.StatusBarAlignment.Left, 99)
   private readonly disposables: vscode.Disposable[] = [this.item]
@@ -26,7 +43,7 @@ export class Cues implements vscode.Disposable {
     private readonly watcher: TranscriptWatcher,
     private readonly context: vscode.ExtensionContext,
   ) {
-    this.item.name = 'Agent Mods: next step'
+    this.item.name = vscode.l10n.t('Agent Mods: next step')
     this.item.command = 'agentMods.useNext'
     this.disposables.push(
       watcher.onSession(change => void this.onSession(change)),
@@ -74,19 +91,20 @@ export class Cues implements vscode.Disposable {
     }
     const isWorking = this.watcher.model?.isWorking ?? false
     if (!this.next || isWorking || !isOn('cues.next')) return this.item.hide()
-    this.item.text = `$(arrow-right) next: ${this.next}`
-    this.item.tooltip = 'Put this step in the chat input'
+    this.item.text = `$(arrow-right) ${vscode.l10n.t('next: {0}', this.next)}`
+    this.item.tooltip = vscode.l10n.t('Put this step in the chat input')
     this.item.show()
   }
 
   private onPush(label: string) {
-    this.store.post({ type: 'sparks', label })
-    this.showFor(`$(rocket) ${label}`, PUSH_MS)
+    const shown = localizePush(label)
+    this.store.post({ type: 'sparks', label: shown })
+    this.showFor(`$(rocket) ${shown}`, PUSH_MS)
   }
 
   async useNext(origin: Origin = 'view') {
-    if (!isOn('cues.next')) return toast('The Next: step is off (agentMods.cues.next).')
-    if (!this.next) return toast('No Next: step yet. Run "Agent Mods: Set up hooks" so the agent ends each answer with one.')
+    if (!isOn('cues.next')) return toast(vscode.l10n.t('The Next: step is off (agentMods.cues.next).'))
+    if (!this.next) return toast(vscode.l10n.t('No Next: step yet. Run "Agent Mods: Set up hooks" so the agent ends each answer with one.'))
     await deliver(this.next, origin)
   }
 
@@ -103,7 +121,7 @@ export class Cues implements vscode.Disposable {
     const streak = weeksInARow([...weeks, week], now)
     const root = model.cwd ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
     const beads = root ? await fs.readFile(path.join(root, '.beads', 'issues.jsonl'), 'utf8').catch(() => '') : ''
-    const line = [streak >= 2 ? `Week ${streak} in a row, rest days are free.` : null, beads ? startLine(beads) : null].filter(Boolean).join('  ')
+    const line = [streak >= 2 ? vscode.l10n.t('Week {0} in a row, rest days are free.', streak) : null, beads ? localizeStart(startLine(beads)) : null].filter(Boolean).join('  ')
     this.startLine = line || null
     this.store.set({ startLine: this.startLine })
     if (line) this.showFor(`$(calendar) ${line}`, START_LINE_MS)

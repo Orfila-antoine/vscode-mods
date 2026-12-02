@@ -7,6 +7,7 @@ import * as vscode from 'vscode'
 
 import { canvasDir } from './hooks/canvas'
 import type { Store } from './store'
+import { l10nScript } from './view/l10n'
 import type { Action, HostMessage, ViewMessage } from './view/protocol'
 
 // The loopback server behind the Agent Mods canvas. It serves the Backstage page, streams the
@@ -218,7 +219,7 @@ export class Bridge implements vscode.Disposable {
     const nonce = randomBytes(16).toString('base64')
     const token = encodeURIComponent(this.token)
     return `<!DOCTYPE html>
-<html lang="en" class="canvas">
+<html lang="${vscode.env.language}" class="canvas">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'nonce-${nonce}'; connect-src 'self';">
@@ -240,6 +241,7 @@ export class Bridge implements vscode.Disposable {
   events.onopen = () => send({ type: 'ready' });
 })();
 </script>
+${l10nScript(nonce)}
 <script src="/webview.js?t=${token}"></script>
 </body>
 </html>`

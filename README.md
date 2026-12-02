@@ -183,6 +183,12 @@ npm run package      # typecheck, test, production build, agent-mods-<version>.v
 
 `.github/workflows/publish.yml` publishes a tag `v<version>` (or a manual run) to the VS Code Marketplace through Trusted Publishing, with no stored secret, to Open VSX when the `OVSX_PAT` secret is set, and as a GitHub release with the VSIX attached. Bump `version` in `package.json`, add the `CHANGELOG.md` entry, then `git tag v<version> && git push origin v<version>`. The one-time setup is at the top of the workflow.
 
+## Languages
+
+English and French: VS Code's display language decides (**Configure Display Language**). Commands, settings, messages, the Backstage view and the canvas are translated. Prompts sent to models stay in English, which gives the best results; rewrites and suggestions follow the language of your conversation, and the meanwhile line follows VS Code's. The cues keep their `Next:` keyword, which the extension looks for.
+
+To add a language: `npm run l10n` refreshes `l10n/bundle.l10n.json`; translate it as `l10n/bundle.l10n.<locale>.json`, and `package.nls.json` as `package.nls.<locale>.json`. A test checks that every string has its translation with the same placeholders.
+
 ## License
 
 MIT. Agent Mods is not affiliated with Anthropic, GitHub or Microsoft; Claude, Claude Code, GitHub Copilot and VS Code are their owners' trademarks.

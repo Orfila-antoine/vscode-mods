@@ -40,13 +40,13 @@ function run(args: string[], input: string, cwd: string | undefined, timeoutMs: 
     let stderr = ''
     const timer = setTimeout(() => {
       child.kill()
-      resolve(failure(`timed out after ${Math.round(timeoutMs / 1000)} s`))
+      resolve(failure(vscode.l10n.t('timed out after {0} s', Math.round(timeoutMs / 1000))))
     }, timeoutMs)
     child.stdout.on('data', chunk => (stdout += String(chunk)))
     child.stderr.on('data', chunk => (stderr += String(chunk)))
     child.on('error', error => {
       clearTimeout(timer)
-      resolve(failure(`could not start ${binary}: ${error.message}`))
+      resolve(failure(vscode.l10n.t('could not start {0}: {1}', binary, error.message)))
     })
     child.on('close', code => {
       clearTimeout(timer)
@@ -102,7 +102,7 @@ export function resetCliCheck() {
 async function pickModel(role: Role): Promise<vscode.LanguageModelChat | string> {
   const wanted = modelOf(role).toLowerCase()
   const models = await vscode.lm.selectChatModels()
-  if (models.length === 0) return 'no VS Code language model is available (is GitHub Copilot signed in?)'
+  if (models.length === 0) return vscode.l10n.t('no VS Code language model is available (is GitHub Copilot signed in?)')
   const score = (model: vscode.LanguageModelChat) => {
     const names = [model.family, model.id, model.name].map(name => name.toLowerCase())
     if (names.some(name => name === wanted)) return 3
@@ -143,9 +143,9 @@ export const vscodeLm: Backend = {
     try {
       const messages = [vscode.LanguageModelChatMessage.User(system ? `${system}\n\n---\n\n${prompt}` : prompt)]
       const { text } = await collect(await model.sendRequest(messages, { justification: 'Agent Mods rewrites prompts and suggests next steps.' }, token))
-      return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure('empty answer')
+      return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure(vscode.l10n.t('empty answer'))
     } catch (error) {
-      return failure(token.isCancellationRequested ? 'timed out' : reasonOf(error))
+      return failure(token.isCancellationRequested ? vscode.l10n.t('timed out') : reasonOf(error))
     } finally {
       done()
     }
@@ -165,16 +165,16 @@ export const vscodeLm: Backend = {
             token,
           ),
         )
-        if (calls.length === 0) return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure('empty report')
+        if (calls.length === 0) return text.trim() ? { ok: true, text: text.trim(), via: viaOf(model) } : failure(vscode.l10n.t('empty report'))
         messages.push(vscode.LanguageModelChatMessage.Assistant([...(text ? [new vscode.LanguageModelTextPart(text)] : []), ...calls]))
         const results = await Promise.all(
           calls.map(async call => new vscode.LanguageModelToolResultPart(call.callId, [new vscode.LanguageModelTextPart(await runScoutTool(call.name, call.input, cwd))])),
         )
         messages.push(vscode.LanguageModelChatMessage.User(results))
       }
-      return failure('no verdict')
+      return failure(vscode.l10n.t('no verdict'))
     } catch (error) {
-      return failure(token.isCancellationRequested ? 'timed out' : reasonOf(error))
+      return failure(token.isCancellationRequested ? vscode.l10n.t('timed out') : reasonOf(error))
     } finally {
       done()
     }

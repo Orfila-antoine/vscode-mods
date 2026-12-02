@@ -38,10 +38,10 @@ export async function pickFeatures() {
     items.push({ key: '', label: mod === 'eta' ? 'eta-band' : mod, kind: vscode.QuickPickItemKind.Separator })
     for (const [key, description] of Object.entries(FEATURES)) {
       if (!key.startsWith(`${mod}.`)) continue
-      items.push({ key, label: key.slice(mod.length + 1), detail: description, picked: isOn(key as Feature) })
+      items.push({ key, label: key.slice(mod.length + 1), detail: vscode.l10n.t(description), picked: isOn(key as Feature) })
     }
   }
-  const chosen = await vscode.window.showQuickPick(items, { canPickMany: true, title: 'Agent Mods: features', placeHolder: 'Checked features are on', ignoreFocusOut: true })
+  const chosen = await vscode.window.showQuickPick(items, { canPickMany: true, title: vscode.l10n.t('Agent Mods: features'), placeHolder: vscode.l10n.t('Checked features are on'), ignoreFocusOut: true })
   if (!chosen) return
   const picked = new Set(chosen.map(item => item.key))
   for (const mod of MODS) {

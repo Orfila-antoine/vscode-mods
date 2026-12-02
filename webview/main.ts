@@ -5,6 +5,10 @@ import { EMPTY_VIEW, type Action, type HostMessage, type ViewMessage, type ViewS
 declare function acquireVsCodeApi(): { postMessage(message: ViewMessage): void }
 
 const vscode = acquireVsCodeApi()
+
+/** The display-language strings the host injects (window.__l10n), keyed by their English text. */
+const STRINGS: Record<string, string> = (window as unknown as { __l10n?: Record<string, string> }).__l10n ?? {}
+const t = (text: string, ...args: (string | number)[]) => (STRINGS[text] ?? text).replace(/\{(\d+)\}/g, (match, i: string) => String(args[Number(i)] ?? match))
 /** Served to the Agent Mods canvas rather than a VS Code webview: clicks send into the session. */
 const isCanvas = document.documentElement.classList.contains('canvas')
 const post = (message: ViewMessage) => vscode.postMessage(message)
@@ -65,16 +69,16 @@ const act = (action: Action, arg?: string) => post({ type: 'action', action, arg
 const button = (label: string, onClick: () => void, options: { hotkey?: string; title?: string; class?: string; disabled?: boolean } = {}) =>
   el(
     'button',
-    { class: `btn ${options.class ?? ''}`, title: options.title ?? (options.hotkey ? `${label} (${options.hotkey})` : label), onClick, disabled: options.disabled },
+    { class: `btn ${options.class ?? ''}`, title: options.title ?? (options.hotkey ? t('{0} ({1})', label, options.hotkey) : label), onClick, disabled: options.disabled },
     label,
   )
 
 // ---------- draft (kept outside render so typing is never interrupted) ----------
 
-const draft = el('textarea', { class: 'draft', title: 'Draft your prompt, then ✨✏️ (Ctrl+Enter). The result also goes to the chat input.' }) as HTMLTextAreaElement
-draft.placeholder = isCanvas ? 'Draft a prompt… (✨✏️ rewrites it, Ctrl+Enter sends it)' : 'Draft a prompt… (Ctrl+Enter: ✨✏️)'
+const draft = el('textarea', { class: 'draft', title: t('Draft your prompt, then ✨✏️ (Ctrl+Enter). The result also goes to the chat input.') }) as HTMLTextAreaElement
+draft.placeholder = isCanvas ? t('Draft a prompt… (✨✏️ rewrites it, Ctrl+Enter sends it)') : t('Draft a prompt… (Ctrl+Enter: ✨✏️)')
 draft.rows = 3
-const sendRow = el('div', { class: 'send-row' }, button('Send ↵', () => act('sendDraft'), { title: 'Send the draft into this session (Ctrl+Enter)' }))
+const sendRow = el('div', { class: 'send-row' }, button(t('Send ↵'), () => act('sendDraft'), { title: t('Send the draft into this session (Ctrl+Enter)') }))
 let draftTimer: number | undefined
 draft.addEventListener('input', () => {
   window.clearTimeout(draftTimer)
@@ -99,18 +103,18 @@ function gauge() {
   const color = percent > 80 ? 'red' : percent > 50 ? 'yellow' : 'green'
   return el(
     'div',
-    { class: 'gauge', title: `Context used: ${percent} %` },
+    { class: 'gauge', title: t('Context used: {0} %', percent) },
     el('div', { class: `fill ${color}`, style: `width:${Math.min(100, percent)}%` }),
   )
 }
 
 function renderTop() {
-  const status = state.session ? (state.isWorking ? '● working' : '○ idle') : 'no agent session found'
+  const status = state.session ? (state.isWorking ? t('● working') : t('○ idle')) : t('no agent session found')
   const header = el(
     'header',
     {},
     el('span', { class: state.isWorking ? 'live' : 'dim', title: state.session ?? '' }, status),
-    state.session ? el('span', { class: 'dim' }, ` · ${state.contextPercent} % context`) : null,
+    state.session ? el('span', { class: 'dim' }, t(' · {0} % context', state.contextPercent)) : null,
     state.backend ? el('span', { class: 'dim right' }, state.backend) : null,
   )
   const children: (Node | null)[] = [header, state.session ? gauge() : null]
@@ -124,16 +128,16 @@ function renderTop() {
       el(
         'div',
         { class: 'band' },
-        el('span', { class: 'dim' }, picker === 'idea' ? 'Refine: ' : 'Prompt type: '),
+        el('span', { class: 'dim' }, picker === 'idea' ? t('Refine: ') : t('Prompt type: ')),
         ...items.map(([kind, label], i) =>
-          button(label, () => {
+          button(t(label), () => {
             const action: Action = picker === 'idea' ? 'refine' : 'write'
             picker = null
             act(action, kind)
             render()
           }, { hotkey: String(i + 1) }),
         ),
-        button('Cancel', () => ((picker = null), render()), { hotkey: 'c' }),
+        button(t('Cancel'), () => ((picker = null), render()), { hotkey: 'c' }),
       ),
     )
   } else {
@@ -142,19 +146,19 @@ function renderTop() {
       el(
         'div',
         { class: 'band' },
-        on('backstage.prompts') ? button('✨✏️', () => act('rewrite'), { hotkey: 'r', title: 'Rewrite the draft clear and precise (r)' }) : null,
-        on('backstage.prompts') ? button('Refine…', () => ((picker = 'idea'), render()), { hotkey: 'i' }) : null,
-        on('backstage.prompts') ? button('Write prompt…', () => ((picker = 'type'), render()), { hotkey: 'w' }) : null,
+        on('backstage.prompts') ? button('✨✏️', () => act('rewrite'), { hotkey: 'r', title: t('Rewrite the draft clear and precise (r)') }) : null,
+        on('backstage.prompts') ? button(t('Refine…'), () => ((picker = 'idea'), render()), { hotkey: 'i' }) : null,
+        on('backstage.prompts') ? button(t('Write prompt…'), () => ((picker = 'type'), render()), { hotkey: 'w' }) : null,
         on('backstage.verify')
-          ? button(state.isVerifying ? 'Verifying…' : 'Verify', () => act('verify'), {
+          ? button(state.isVerifying ? t('Verifying…') : t('Verify'), () => act('verify'), {
               hotkey: 'v',
               disabled: state.isVerifying,
-              title: 'A read-only scout checks the selected sentence, or the weakest claim of the last answer (v)',
+              title: t('A read-only scout checks the selected sentence, or the weakest claim of the last answer (v)'),
             })
           : null,
-        state.canUndo && on('backstage.prompts') ? button('Undo', () => act('undo'), { hotkey: 'u' }) : null,
-        state.showHandoff && !state.handoffSummary ? button('Handoff → new chat', () => act('handoff'), { hotkey: 'p', class: `handoff ${handoffColor}` }) : null,
-        state.handoffSummary ? button('Carry → new chat', () => act('carry'), { class: 'handoff green', title: 'Open a new chat with the handoff summary' }) : null,
+        state.canUndo && on('backstage.prompts') ? button(t('Undo'), () => act('undo'), { hotkey: 'u' }) : null,
+        state.showHandoff && !state.handoffSummary ? button(t('Handoff → new chat'), () => act('handoff'), { hotkey: 'p', class: `handoff ${handoffColor}` }) : null,
+        state.handoffSummary ? button(t('Carry → new chat'), () => act('carry'), { class: 'handoff green', title: t('Open a new chat with the handoff summary') }) : null,
       ),
     )
   }
@@ -173,13 +177,13 @@ function renderSuggest() {
   }
   if (state.suggestions.length === 0) {
     suggest.replaceChildren(
-      state.session && !state.isWorking ? el('div', { class: 'dim small' }, button('Suggest next prompts', () => act('suggest'), { class: 'link' })) : '',
+      state.session && !state.isWorking ? el('div', { class: 'dim small' }, button(t('Suggest next prompts'), () => act('suggest'), { class: 'link' })) : '',
     )
     return
   }
   suggest.replaceChildren(
     ...state.suggestions.map((line, i) =>
-      el('div', { class: 'row' }, button(String(i + 1), () => act('useSuggestion', String(i)), { hotkey: String(i + 1), class: 'key', title: isCanvas ? `Send to this session (${i + 1})` : `Put in the chat input (${i + 1})` }), el('span', { class: 'line', title: line, onClick: () => act('useSuggestion', String(i)) }, line)),
+      el('div', { class: 'row' }, button(String(i + 1), () => act('useSuggestion', String(i)), { hotkey: String(i + 1), class: 'key', title: isCanvas ? t('Send to this session ({0})', i + 1) : t('Put in the chat input ({0})', i + 1) }), el('span', { class: 'line', title: line, onClick: () => act('useSuggestion', String(i)) }, line)),
     ),
   )
 }
@@ -193,14 +197,14 @@ function renderBottom() {
         'section',
         { class: `verdict ${v.kind.toLowerCase()}` },
         el('div', { class: 'claim' }, `“${v.claim}”`),
-        el('div', { class: 'line' }, v.line),
+        el('div', { class: 'line' }, v.line.replace(/^(CONFIRMED|REFUTED|INCONCLUSIVE)\b/, word => (word === 'CONFIRMED' ? t('CONFIRMED') : word === 'REFUTED' ? t('REFUTED') : t('INCONCLUSIVE')))),
         v.detail ? el('div', { class: 'detail' }, v.detail) : null,
-        button('Dismiss', () => act('dismissVerdict'), { class: 'link' }),
+        button(t('Dismiss'), () => act('dismissVerdict'), { class: 'link' }),
       ),
     )
   }
   if (state.next && !state.isWorking) {
-    children.push(el('section', { class: 'next', title: 'Put this step in the chat input', onClick: () => act('useNext') }, el('span', { class: 'dim' }, 'next: '), state.next))
+    children.push(el('section', { class: 'next', title: t('Put this step in the chat input'), onClick: () => act('useNext') }, el('span', { class: 'dim' }, t('next: ')), state.next))
   }
   const eta = state.eta
   if (eta) {
@@ -219,7 +223,7 @@ function renderBottom() {
             el('span', { class: 'detail' }, [agent.detail, agent.model].filter(Boolean).join(' · ')),
           ),
         ),
-        eta.meanwhile ? el('div', { class: 'meanwhile' }, el('span', { class: 'dim' }, 'meanwhile: '), eta.meanwhile) : null,
+        eta.meanwhile ? el('div', { class: 'meanwhile' }, el('span', { class: 'dim' }, t('meanwhile: ')), eta.meanwhile) : null,
       ),
     )
   }
@@ -227,9 +231,9 @@ function renderBottom() {
     el(
       'footer',
       {},
-      on('backstage.verify') ? button('Refute…', () => act('refute'), { class: 'link' }) : null,
-      button('Wipe', () => act('wipe'), { class: 'link', title: 'Play a wipe' }),
-      button('Features…', () => act('features'), { class: 'link', title: 'Turn features on or off' }),
+      on('backstage.verify') ? button(t('Refute…'), () => act('refute'), { class: 'link' }) : null,
+      button(t('Wipe'), () => act('wipe'), { class: 'link', title: t('Play a wipe') }),
+      button(t('Features…'), () => act('features'), { class: 'link', title: t('Turn features on or off') }),
     ),
   )
   bottom.replaceChildren(...children)

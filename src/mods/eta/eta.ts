@@ -50,6 +50,9 @@ const GUIDANCE: Record<Bucket, string> = {
 type Main = Run & { turnId: string; isReliable: boolean; tailS: number; plan: string; lastAgentEndAt: number | null; hadAgents: boolean }
 type Suggestion = { text: string; at: number; mtime: number }
 
+/** The language the meanwhile line is written in: VS Code's display language. */
+const replyLanguage = () => (vscode.env.language.toLowerCase().startsWith('fr') ? 'French' : 'English')
+
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 
@@ -70,7 +73,7 @@ export class Eta implements vscode.Disposable {
     private readonly watcher: TranscriptWatcher,
     private readonly context: vscode.ExtensionContext,
   ) {
-    this.item.name = 'Agent Mods: time left'
+    this.item.name = vscode.l10n.t('Agent Mods: time left')
     this.item.command = 'agentMods.showBackstage'
     this.disposables.push(
       watcher.onSession(({ model }) => {
@@ -190,7 +193,8 @@ export class Eta implements vscode.Disposable {
     let remS: number | null = null
     const m = this.main
     if (turn && turn.waitingSince !== null) {
-      line = `waiting for your answer · ${hms(elapsedOf(turn.startedAt, turn.pausedMs, turn.waitingSince))} elapsed`
+      line = vscode.l10n.t('waiting for your answer · {0} elapsed', hms(elapsedOf(turn.startedAt, turn.pausedMs, turn.waitingSince)))
+      tone = 'waiting'
     } else if (turn && m) {
       const elapsedS = elapsedOf(turn.startedAt, turn.pausedMs)
       const todos = model.todos
@@ -210,18 +214,18 @@ export class Eta implements vscode.Disposable {
         m.deadline = null
       }
       const held = r === null ? null : hold(m, now, r)
-      const tasks = total > 0 ? ` · tasks ${done}/${total}` : ''
-      if (held === null) line = `working · ${hms(elapsedS)} elapsed${tasks}`
+      const tasks = total > 0 ? vscode.l10n.t(' · tasks {0}/{1}', done, total) : ''
+      if (held === null) line = vscode.l10n.t('working · {0} elapsed', hms(elapsedS)) + tasks
       else if (held.overdue) {
-        line = `longer than usual · ${hms(elapsedS)} elapsed${tasks}`
+        line = vscode.l10n.t('longer than usual · {0} elapsed', hms(elapsedS)) + tasks
         tone = 'late'
       } else {
-        line = `${hms(held.p50)} left${tasks}`
+        line = vscode.l10n.t('{0} left', hms(held.p50)) + tasks
         tone = 'normal'
         remS = held.p50
       }
     } else if (turn) {
-      line = `working · ${hms(elapsedOf(turn.startedAt, turn.pausedMs))} elapsed`
+      line = vscode.l10n.t('working · {0} elapsed', hms(elapsedOf(turn.startedAt, turn.pausedMs)))
     }
 
     const agents: EtaAgentView[] = (isOn('eta.agents') ? shown : []).slice(0, AGENT_ROWS).map(agent => {
@@ -233,14 +237,14 @@ export class Eta implements vscode.Disposable {
       return {
         mark: isRunning ? '●' : agent.isError ? '✗' : '✓',
         name: agent.description.slice(0, 40),
-        detail: isRunning ? (activity?.tool ?? 'starting') : agent.isError ? 'failed' : 'done',
+        detail: isRunning ? (activity?.tool ?? vscode.l10n.t('starting')) : agent.isError ? vscode.l10n.t('failed') : vscode.l10n.t('done'),
         model: shortModel(activity?.model ?? null),
-        time: r === null ? `${elapsed} elapsed` : r.overdue ? 'longer than usual' : `${hms(r.p50)} left`,
+        time: r === null ? vscode.l10n.t('{0} elapsed', elapsed) : r.overdue ? vscode.l10n.t('longer than usual') : vscode.l10n.t('{0} left', hms(r.p50)),
       }
     })
     if (!isOn('eta.countdown')) line = null
     if (line === null && agents.length === 0) return null
-    return { view: { line: line ?? `${running.length} agent${running.length === 1 ? '' : 's'} running`, tone, agents, meanwhile: this.meanwhile(remS, now) }, remS }
+    return { view: { line: line ?? (running.length === 1 ? vscode.l10n.t('1 agent running') : vscode.l10n.t('{0} agents running', running.length)), tone, agents, meanwhile: this.meanwhile(remS, now) }, remS }
   }
 
   private meanwhile(remS: number | null, now: number): string | null {
@@ -276,7 +280,7 @@ export class Eta implements vscode.Disposable {
           `A developer is waiting about ${minutes} minutes for their agent to finish. ` +
           `These are their open tickets (P0 = urgent):\n${lines}\n\n` +
           `Pick ONE ticket from this list to do or move forward in ${GUIDANCE[bucket]}. ` +
-          'Reply with a single line in English, 60 characters at most, starting with an imperative verb ' +
+          `Reply with a single line in ${replyLanguage()}, 60 characters at most, starting with an imperative verb ` +
           'and naming the ticket by a few words of its title. No preamble.',
       })
       const text = reply.ok ? (reply.text.trim().split('\n')[0] ?? '').slice(0, 80) : ''
@@ -300,12 +304,12 @@ export class Eta implements vscode.Disposable {
       return
     }
     const { view } = result
-    const icon = view.tone === 'late' ? '$(warning)' : view.line.startsWith('waiting') ? '$(question)' : view.tone === 'normal' ? '$(watch)' : '$(sync~spin)'
+    const icon = view.tone === 'late' ? '$(warning)' : view.tone === 'waiting' ? '$(question)' : view.tone === 'normal' ? '$(watch)' : '$(sync~spin)'
     this.item.text = `${icon} ${view.line}`
     const tooltip = new vscode.MarkdownString(undefined, true)
     tooltip.appendMarkdown(`**${view.line}**\n\n`)
     for (const agent of view.agents) tooltip.appendMarkdown(`${agent.mark} ${agent.name} · ${agent.detail} · ${agent.model} · ${agent.time}  \n`)
-    if (view.meanwhile) tooltip.appendMarkdown(`\n*meanwhile:* ${view.meanwhile}`)
+    if (view.meanwhile) tooltip.appendMarkdown(`\n*${vscode.l10n.t('meanwhile:')}* ${view.meanwhile}`)
     this.item.tooltip = tooltip
     this.item.show()
     this.timer ??= setInterval(() => this.render(), TICK_MS)

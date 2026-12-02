@@ -18,7 +18,7 @@ test('every feature and every mod switch is a boolean setting that defaults to o
 
 test('every feature belongs to a mod with its own settings section', () => {
   for (const key of Object.keys(FEATURES)) expect(MODS).toContain(key.split('.')[0])
-  expect(manifest.contributes.configuration.map(section => section.title)).toEqual(['General', 'Backstage', 'Cues', 'eta-band', 'Wipe'])
+  expect(manifest.contributes.configuration.map(section => section.title)).toEqual(['%config.section.general%', '%config.section.backstage%', '%config.section.cues%', '%config.section.etaband%', '%config.section.wipe%'])
 })
 
 test('palette conditions name existing commands and existing settings', () => {

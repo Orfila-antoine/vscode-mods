@@ -89,7 +89,7 @@ export class Backstage implements vscode.Disposable {
 
   async suggest(answer = this.model?.lastAnswer ?? '') {
     if (!this.allowed('backstage.suggestions')) return
-    if (!answer.trim()) return toast('No answer to suggest from yet')
+    if (!answer.trim()) return toast(vscode.l10n.t('No answer to suggest from yet'))
     const round = ++this.round
     this.store.set({ isSuggesting: true, suggestions: [] })
     const engine = await backend()
@@ -111,7 +111,7 @@ export class Backstage implements vscode.Disposable {
   async useSuggestion(index: number, origin: Origin = 'view') {
     if (!this.allowed('backstage.suggestions')) return
     const line = this.store.state.suggestions[index]
-    if (!line) return toast(`No suggestion ${index + 1}`)
+    if (!line) return toast(vscode.l10n.t('No suggestion {0}', index + 1))
     await deliver(line, origin)
   }
 
@@ -137,8 +137,8 @@ export class Backstage implements vscode.Disposable {
         cwd: this.cwd(),
       })
       this.store.set({ backend: reply.ok ? (reply.via ?? engine.name) : engine.name })
-      if (!reply.ok) return toast(`Rewrite failed: ${reply.reason}`)
-      if (this.store.draft !== draft) return toast('The draft changed while it was being rewritten: kept yours')
+      if (!reply.ok) return toast(vscode.l10n.t('Rewrite failed: {0}', reply.reason))
+      if (this.store.draft !== draft) return toast(vscode.l10n.t('The draft changed while it was being rewritten: kept yours'))
       const written = reply.text.trim()
       this.undo = { draft: previous?.written === draft ? previous.draft : draft, written }
       this.store.setDraft(written)
@@ -151,10 +151,10 @@ export class Backstage implements vscode.Disposable {
   private async draftOrAsk(required: boolean, origin: Origin = 'view'): Promise<string | null> {
     if (this.store.draft.trim() || !required) return this.store.draft
     if (origin === 'canvas') {
-      toast('Type a draft in Backstage first')
+      toast(vscode.l10n.t('Type a draft in Backstage first'))
       return null
     }
-    const typed = await vscode.window.showInputBox({ title: 'Agent Mods', prompt: 'The draft to rewrite', ignoreFocusOut: true })
+    const typed = await vscode.window.showInputBox({ title: 'Agent Mods', prompt: vscode.l10n.t('The draft to rewrite'), ignoreFocusOut: true })
     if (!typed?.trim()) return null
     this.store.setDraft(typed)
     return typed
@@ -163,7 +163,7 @@ export class Backstage implements vscode.Disposable {
   /** A command whose feature is off says so instead of acting. */
   private allowed(feature: Feature) {
     if (isOn(feature)) return true
-    void vscode.window.showInformationMessage(`This Agent Mods feature is off (agentMods.${feature}).`, 'Turn features on or off…').then(choice => {
+    void vscode.window.showInformationMessage(vscode.l10n.t('This Agent Mods feature is off (agentMods.{0}).', feature), vscode.l10n.t('Turn features on or off…')).then(choice => {
       if (choice) void vscode.commands.executeCommand('agentMods.features')
     })
     return false
@@ -180,28 +180,28 @@ export class Backstage implements vscode.Disposable {
   async rewrite(origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
     const draft = await this.draftOrAsk(true, origin)
-    if (draft) await this.askModel(fill(REFINER, { direction: REWRITE_DIRECTION }), draft, 'Rewriting…', origin)
+    if (draft) await this.askModel(fill(REFINER, { direction: REWRITE_DIRECTION }), draft, vscode.l10n.t('Rewriting…'), origin)
   }
 
   async refine(kind?: string, origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
-    const idea = kind ? IDEAS[kind as keyof typeof IDEAS] : await this.pick('Refine', IDEAS)
+    const idea = kind ? IDEAS[kind as keyof typeof IDEAS] : await this.pick(vscode.l10n.t('Refine'), IDEAS)
     if (!idea) return
     const draft = await this.draftOrAsk(true, origin)
-    if (draft) await this.askModel(fill(REFINER, { direction: idea.direction }), draft, `${idea.label}…`, origin)
+    if (draft) await this.askModel(fill(REFINER, { direction: idea.direction }), draft, vscode.l10n.t('{0}…', vscode.l10n.t(idea.label)), origin)
   }
 
   async writePrompt(kind?: string, origin: Origin = 'view') {
     if (!this.allowed('backstage.prompts')) return
-    const type = kind ? PROMPT_TYPES[kind as keyof typeof PROMPT_TYPES] : await this.pick('Prompt type', PROMPT_TYPES)
+    const type = kind ? PROMPT_TYPES[kind as keyof typeof PROMPT_TYPES] : await this.pick(vscode.l10n.t('Prompt type'), PROMPT_TYPES)
     if (!type) return
     const draft = (await this.draftOrAsk(false)) ?? ''
-    await this.askModel(fill(WRITER, type), draft, `${draft.trim() ? 'Rewriting' : 'Writing'} a ${type.label} prompt…`, origin)
+    await this.askModel(fill(WRITER, type), draft, draft.trim() ? vscode.l10n.t('Rewriting as a {0} prompt…', vscode.l10n.t(type.label)) : vscode.l10n.t('Writing a {0} prompt…', vscode.l10n.t(type.label)), origin)
   }
 
   private async pick<T extends { label: string }>(title: string, items: Record<string, T>): Promise<T | undefined> {
     const chosen = await vscode.window.showQuickPick(
-      Object.values(items).map(item => ({ label: item.label, item })),
+      Object.values(items).map(item => ({ label: vscode.l10n.t(item.label), item })),
       { title },
     )
     return chosen?.item
@@ -214,9 +214,9 @@ export class Backstage implements vscode.Disposable {
   async fromComposer(kind: 'rewrite' | 'refine' | 'write' = 'rewrite') {
     if (!this.allowed('backstage.prompts')) return
     const typed = await readComposer()
-    if (typed === null) return toast('Could not read the chat input')
-    if (typed.length > 20_000) return toast('The chat input is too long to rewrite')
-    if (!typed.trim() && kind !== 'write') return toast('Type a draft in the chat input first')
+    if (typed === null) return toast(vscode.l10n.t('Could not read the chat input'))
+    if (typed.length > 20_000) return toast(vscode.l10n.t('The chat input is too long to rewrite'))
+    if (!typed.trim() && kind !== 'write') return toast(vscode.l10n.t('Type a draft in the chat input first'))
     this.store.setDraft(typed)
     if (kind === 'refine') return this.refine(undefined, 'composer')
     if (kind === 'write') return this.writePrompt(undefined, 'composer')
@@ -226,9 +226,9 @@ export class Backstage implements vscode.Disposable {
   /** The 💡 button on the chat input: pick one of the next prompts (or the Next: step) to put there. */
   async pickSuggestion(next: string | null) {
     const items: (vscode.QuickPickItem & { text: string })[] = this.store.state.suggestions.map((line, i) => ({ label: `${i + 1}  ${line}`, text: line }))
-    if (next) items.push({ label: `$(arrow-right)  ${next}`, description: 'next step', text: next })
-    if (items.length === 0) return toast(this.store.state.isSuggesting ? 'The next prompts are on their way' : 'No suggestion yet: they come after an answer')
-    const chosen = await vscode.window.showQuickPick(items, { title: 'Agent Mods: next prompts', placeHolder: 'Goes into the chat input; nothing is sent' })
+    if (next) items.push({ label: `$(arrow-right)  ${next}`, description: vscode.l10n.t('next step'), text: next })
+    if (items.length === 0) return toast(this.store.state.isSuggesting ? vscode.l10n.t('The next prompts are on their way') : vscode.l10n.t('No suggestion yet: they come after an answer'))
+    const chosen = await vscode.window.showQuickPick(items, { title: vscode.l10n.t('Agent Mods: next prompts'), placeHolder: vscode.l10n.t('Goes into the chat input; nothing is sent') })
     if (chosen) await deliver(chosen.text, 'composer')
   }
 
@@ -270,20 +270,20 @@ export class Backstage implements vscode.Disposable {
 
   async verify(given = '') {
     if (!this.allowed('backstage.verify')) return
-    if (this.store.state.isVerifying) return toast('A scout is already verifying')
+    if (this.store.state.isVerifying) return toast(vscode.l10n.t('A scout is already verifying'))
     const editor = vscode.window.activeTextEditor
     const selected = given.trim() || (editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection).trim() : '')
     const target: Claim | null = selected
       ? { claim: selected.slice(0, 600), why: 'disputed by the user', check: 'your choice' }
-      : await this.withBusy('Finding the weakest claim…', () => this.weakestClaim())
-    if (!target) return toast('Nothing to verify: select a sentence first')
+      : await this.withBusy(vscode.l10n.t('Finding the weakest claim…'), () => this.weakestClaim())
+    if (!target) return toast(vscode.l10n.t('Nothing to verify: select a sentence first'))
     const cwd = this.cwd()
-    if (!cwd) return toast('Open a folder first: the scout reads its files')
+    if (!cwd) return toast(vscode.l10n.t('Open a folder first: the scout reads its files'))
     this.store.set({ isVerifying: true, verdict: null })
     try {
       const engine = await backend()
       const report = await engine.scout({ system: SCOUT, prompt: fill(SCOUT_TASK, target), cwd })
-      const verdict: Verdict = report.ok ? verdictOf(target.claim, report.text) : { claim: target.claim, line: `Scout failed: ${report.reason}`, detail: '', kind: 'ERROR' }
+      const verdict: Verdict = report.ok ? verdictOf(target.claim, report.text) : { claim: target.claim, line: vscode.l10n.t('Scout failed: {0}', report.reason), detail: '', kind: 'ERROR' }
       this.store.set({ verdict, backend: report.ok ? (report.via ?? engine.name) : engine.name })
       const show = verdict.kind === 'REFUTED' ? vscode.window.showWarningMessage : vscode.window.showInformationMessage
       void show(`“${target.claim.slice(0, 80)}” — ${verdict.line}`)
@@ -294,7 +294,7 @@ export class Backstage implements vscode.Disposable {
 
   async refute() {
     if (!this.allowed('backstage.verify')) return
-    const text = await vscode.window.showInputBox({ title: 'Refute', prompt: 'The sentence a read-only scout should check', ignoreFocusOut: true })
+    const text = await vscode.window.showInputBox({ title: vscode.l10n.t('Refute'), prompt: vscode.l10n.t('The sentence a read-only scout should check'), ignoreFocusOut: true })
     if (text?.trim()) await this.verify(text)
   }
 
@@ -303,16 +303,16 @@ export class Backstage implements vscode.Disposable {
     this.handoffArmedAt = Date.now()
     this.handoffSummary = null
     await deliver('/session-handoff', origin)
-    toast('Send /session-handoff: its summary will open a new chat. It needs a session-handoff skill whose answer starts with "# Session Handoff".')
+    toast(vscode.l10n.t('Send /session-handoff: its summary will open a new chat. It needs a session-handoff skill whose answer starts with "# Session Handoff".'))
   }
 
   async carry() {
     const summary = this.handoffSummary
-    if (!summary) return toast('No handoff summary yet')
+    if (!summary) return toast(vscode.l10n.t('No handoff summary yet'))
     this.handoffArmedAt = 0
     const where = await fillChat(summary, { newChat: true })
     this.handoffSummary = null
     this.refreshGauge()
-    if (where === 'clipboard') toast('Handoff summary copied: open a new chat and paste it')
+    if (where === 'clipboard') toast(vscode.l10n.t('Handoff summary copied: open a new chat and paste it'))
   }
 }

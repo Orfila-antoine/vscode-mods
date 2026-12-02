@@ -9,6 +9,8 @@
 - Agents window: Agent Mods declares support (`capabilities.agentsWindow`), and Backstage shows there as an **Agent Mods Backstage canvas** — a Copilot extension installed in `~/.copilot/extensions/agent-mods/`, served by the VS Code extension from a token-protected loopback server, where suggestions and the draft are sent into the session — or as an editor tab (**Open Backstage in an editor tab**, `agentMods.agentsWindow.openBackstage`).
 - On the chat input: ✨ rewrite, 🪄 refine, ✏️ write prompt, 💡 next prompts and 🔍 Verify buttons in the toolbar under it (`chat/input/status`), and `Ctrl+Alt+R/I/W/N` while it has focus. Rewrites read what is typed there and put the result back in place.
 - `agentMods.insertMode` `auto` (new default) types into the composer in the Agents window, where opening the chat with a query does not reach it, guarded: typing that lands in a file is undone.
+- French translation of commands, settings, messages, the Backstage view and the canvas (`package.nls.fr.json`, `l10n/bundle.l10n.fr.json`), with a test that every string is translated with its placeholders.
+- Fixed: **Set up hooks…** and **Remove hooks** were missing from the Command Palette (the manifest still declared the 0.1 cues commands). A test now checks declared against registered commands.
 - eta-band: each sub-agent on two lines, so names and tools stay readable in a narrow view.
 
 ## 0.2.0

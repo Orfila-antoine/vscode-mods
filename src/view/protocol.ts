@@ -5,7 +5,7 @@ import type { FeatureFlags } from '../featureList'
 export type Verdict = { claim: string; line: string; detail: string; kind: 'CONFIRMED' | 'REFUTED' | 'INCONCLUSIVE' | 'ERROR' }
 
 export type EtaAgentView = { mark: '●' | '!' | '✓' | '✗'; name: string; detail: string; model: string; time: string }
-export type EtaView = { line: string; tone: 'normal' | 'late' | 'plain'; agents: EtaAgentView[]; meanwhile: string | null }
+export type EtaView = { line: string; tone: 'normal' | 'late' | 'plain' | 'waiting'; agents: EtaAgentView[]; meanwhile: string | null }
 
 export type ViewState = {
   session: string | null

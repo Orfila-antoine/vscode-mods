@@ -139,7 +139,7 @@ export function activate(context: vscode.ExtensionContext) {
       await syncBridge()
     }),
     vscode.commands.registerCommand('agentMods.wipe', async () => {
-      const effect = await vscode.window.showQuickPick(['random', ...EFFECT_NAMES], { title: 'Play a wipe (nothing is cleared)' })
+      const effect = await vscode.window.showQuickPick(['random', ...EFFECT_NAMES], { title: vscode.l10n.t('Play a wipe (nothing is cleared)') })
       if (!effect) return
       await panel.reveal()
       setTimeout(() => wipe(watcher.model, effect), 150)
@@ -147,7 +147,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('agentMods.showSession', () => {
       const file = watcher.file
       void vscode.window.showInformationMessage(
-        file ? `Following ${watcher.producer ? PRODUCERS[watcher.producer] : ''}: ${file}` : `No session found: Claude Code transcripts under ${transcriptsRoot()}, Copilot transcripts need the Copilot hooks ("Agent Mods: Set up hooks").`,
+        file ? vscode.l10n.t('Following {0}: {1}', watcher.producer ? PRODUCERS[watcher.producer] : '', file) : vscode.l10n.t('No session found: Claude Code transcripts under {0}, Copilot transcripts need the Copilot hooks ("Agent Mods: Set up hooks").', transcriptsRoot()),
       )
     }),
   )
@@ -175,17 +175,15 @@ async function offerAgentsWindowEditor(context: vscode.ExtensionContext, panel: 
   if (mode === 'never') return
   if (mode === 'always') return panel.openEditor()
   if (context.globalState.get<boolean>('agentsWindow.asked')) return
-  const choice = await vscode.window.showInformationMessage(
-    'The Agents window has no side bar or status bar for extensions. Open Agent Mods Backstage as a tab?',
-    'Open',
-    'Always open',
-    'Never',
-  )
+  const open = vscode.l10n.t('Open')
+  const always = vscode.l10n.t('Always open')
+  const never = vscode.l10n.t('Never')
+  const choice = await vscode.window.showInformationMessage(vscode.l10n.t('The Agents window has no side bar or status bar for extensions. Open Agent Mods Backstage as a tab?'), open, always, never)
   await context.globalState.update('agentsWindow.asked', true)
-  if (choice === 'Open') panel.openEditor()
-  if (choice === 'Always open' || choice === 'Never') {
-    await config.update('agentsWindow.openBackstage', choice === 'Never' ? 'never' : 'always', vscode.ConfigurationTarget.Global)
-    if (choice === 'Always open') panel.openEditor()
+  if (choice === open) panel.openEditor()
+  if (choice === always || choice === never) {
+    await config.update('agentsWindow.openBackstage', choice === never ? 'never' : 'always', vscode.ConfigurationTarget.Global)
+    if (choice === always) panel.openEditor()
   }
 }
 

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import * as vscode from 'vscode'
 
 import type { Store } from '../store'
+import { l10nScript } from './l10n'
 import type { Action, HostMessage, ViewMessage } from './protocol'
 
 export type ActionHandler = (action: Action, arg: string | undefined) => unknown
@@ -109,7 +110,7 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Webvie
     const script = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview.js'))
     const style = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'media', 'view.css'))
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${vscode.env.language}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
@@ -120,6 +121,7 @@ export class BackstagePanel implements vscode.WebviewViewProvider, vscode.Webvie
 <body>
 <div id="app"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
+${l10nScript(nonce)}
 <script nonce="${nonce}" src="${script}"></script>
 </body>
 </html>`
