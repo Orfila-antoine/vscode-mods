@@ -70,6 +70,30 @@
         "category": "Agent Mods"
       },
       {
+        "command": "agentMods.composer.rewrite",
+        "title": "Rewrite the chat input (✨✏️)",
+        "category": "Agent Mods",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "agentMods.composer.refine",
+        "title": "Refine the chat input…",
+        "category": "Agent Mods",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "agentMods.composer.write",
+        "title": "Write a prompt in the chat input…",
+        "category": "Agent Mods",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "agentMods.composer.suggestions",
+        "title": "Next prompts…",
+        "category": "Agent Mods",
+        "icon": "$(lightbulb)"
+      },
+      {
         "command": "agentMods.rewrite",
         "title": "Rewrite prompt (✨✏️)",
         "category": "Agent Mods"
@@ -87,7 +111,8 @@
       {
         "command": "agentMods.verify",
         "title": "Verify (read-only scout)",
-        "category": "Agent Mods"
+        "category": "Agent Mods",
+        "icon": "$(search)"
       },
       {
         "command": "agentMods.refute",
@@ -167,7 +192,7 @@
         "command": "agentMods.rewrite",
         "key": "ctrl+alt+r",
         "mac": "cmd+alt+r",
-        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts && !chatInputHasFocus"
       },
       {
         "command": "agentMods.verify",
@@ -192,6 +217,30 @@
         "key": "ctrl+alt+3",
         "mac": "cmd+alt+3",
         "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
+      },
+      {
+        "command": "agentMods.composer.rewrite",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "chatInputHasFocus && config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+      },
+      {
+        "command": "agentMods.composer.refine",
+        "key": "ctrl+alt+i",
+        "mac": "cmd+alt+i",
+        "when": "chatInputHasFocus && config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+      },
+      {
+        "command": "agentMods.composer.write",
+        "key": "ctrl+alt+w",
+        "mac": "cmd+alt+w",
+        "when": "chatInputHasFocus && config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+      },
+      {
+        "command": "agentMods.composer.suggestions",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "chatInputHasFocus && config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
       }
     ],
     "configuration": [
@@ -251,16 +300,20 @@
           "agentMods.insertMode": {
             "type": "string",
             "enum": [
+              "auto",
               "chat",
+              "type",
               "clipboard"
             ],
             "enumDescriptions": [
-              "Fill the VS Code chat input (nothing is sent: you press Enter)",
-              "Copy to the clipboard"
+              "Type into the composer in the Agents window, open the chat with the prompt elsewhere; each falls back to the other, then to the clipboard",
+              "Open the chat with the prompt in its input (editor windows)",
+              "Focus the chat input and type the prompt (works in the Agents window)",
+              "Copy the prompt to the clipboard"
             ],
-            "default": "chat",
-            "description": "Where a rewritten or suggested prompt goes.",
-            "order": 6
+            "default": "auto",
+            "order": 6,
+            "description": "Where a rewritten or suggested prompt goes. Nothing is ever sent for you."
           },
           "agentMods.contextWindow": {
             "type": "number",
@@ -471,6 +524,22 @@
         {
           "command": "agentMods.wipe",
           "when": "config.agentMods.wipe.enabled"
+        },
+        {
+          "command": "agentMods.composer.rewrite",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.composer.refine",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.composer.write",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts"
+        },
+        {
+          "command": "agentMods.composer.suggestions",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions"
         }
       ],
       "view/title": [
@@ -488,6 +557,23 @@
           "command": "agentMods.openSettings",
           "when": "view == agentMods.backstage",
           "group": "navigation@2"
+        }
+      ],
+      "chat/input/status": [
+        {
+          "command": "agentMods.composer.rewrite",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.prompts",
+          "group": "agentMods@1"
+        },
+        {
+          "command": "agentMods.composer.suggestions",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.suggestions && agentMods.hasSuggestions",
+          "group": "agentMods@2"
+        },
+        {
+          "command": "agentMods.verify",
+          "when": "config.agentMods.backstage.enabled && config.agentMods.backstage.verify",
+          "group": "agentMods@3"
         }
       ]
     }

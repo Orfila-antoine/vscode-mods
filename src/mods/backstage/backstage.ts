@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 
 import { deliver, fillChat, toast, type Origin } from '../../chat'
+import { readComposer } from '../../composer'
 import { isOn, type Feature } from '../../features'
 import { backend } from '../../model/backend'
 import type { Store } from '../../store'
@@ -143,7 +144,7 @@ export class Backstage implements vscode.Disposable {
       this.store.setDraft(written)
       this.store.set({ canUndo: true })
       // In the canvas the result waits in the draft for Send: the SDK cannot fill the composer.
-      if (origin === 'view') await fillChat(written)
+      if (origin !== 'canvas') await deliver(written, origin)
     })
   }
 
@@ -206,13 +207,38 @@ export class Backstage implements vscode.Disposable {
     return chosen?.item
   }
 
+  /**
+   * The buttons and keys on the chat input: take what is typed there as the draft, rewrite it
+   * (✨✏️, a Refine direction or a prompt type) and put the result back in its place.
+   */
+  async fromComposer(kind: 'rewrite' | 'refine' | 'write' = 'rewrite') {
+    if (!this.allowed('backstage.prompts')) return
+    const typed = await readComposer()
+    if (typed === null) return toast('Could not read the chat input')
+    if (typed.length > 20_000) return toast('The chat input is too long to rewrite')
+    if (!typed.trim() && kind !== 'write') return toast('Type a draft in the chat input first')
+    this.store.setDraft(typed)
+    if (kind === 'refine') return this.refine(undefined, 'composer')
+    if (kind === 'write') return this.writePrompt(undefined, 'composer')
+    return this.rewrite('composer')
+  }
+
+  /** The 💡 button on the chat input: pick one of the next prompts (or the Next: step) to put there. */
+  async pickSuggestion(next: string | null) {
+    const items: (vscode.QuickPickItem & { text: string })[] = this.store.state.suggestions.map((line, i) => ({ label: `${i + 1}  ${line}`, text: line }))
+    if (next) items.push({ label: `$(arrow-right)  ${next}`, description: 'next step', text: next })
+    if (items.length === 0) return toast(this.store.state.isSuggesting ? 'The next prompts are on their way' : 'No suggestion yet: they come after an answer')
+    const chosen = await vscode.window.showQuickPick(items, { title: 'Agent Mods: next prompts', placeHolder: 'Goes into the chat input; nothing is sent' })
+    if (chosen) await deliver(chosen.text, 'composer')
+  }
+
   async undoWrite(origin: Origin = 'view') {
     if (!this.undo) return
     const { draft } = this.undo
     this.undo = null
     this.store.setDraft(draft)
     this.store.set({ canUndo: false })
-    if (origin === 'view') await fillChat(draft)
+    if (origin !== 'canvas') await deliver(draft, origin)
   }
 
   /** The canvas's Send: the draft goes into the session. */

@@ -92,6 +92,13 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.window.registerWebviewViewProvider(BackstagePanel.id, panel, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.registerWebviewPanelSerializer(BackstagePanel.editorId, panel),
     vscode.commands.registerCommand('agentMods.openBackstage', () => panel.openEditor()),
+    vscode.commands.registerCommand('agentMods.composer.rewrite', () => backstage.fromComposer('rewrite')),
+    vscode.commands.registerCommand('agentMods.composer.refine', () => backstage.fromComposer('refine')),
+    vscode.commands.registerCommand('agentMods.composer.write', () => backstage.fromComposer('write')),
+    vscode.commands.registerCommand('agentMods.composer.suggestions', () => backstage.pickSuggestion(store.state.next)),
+    store.onChange(state => {
+      void vscode.commands.executeCommand('setContext', 'agentMods.hasSuggestions', state.suggestions.length > 0 || state.next !== null)
+    }),
     vscode.commands.registerCommand('agentMods.showBackstage', () => panel.reveal()),
     watcher.onSession(({ file, producer, previous, isNew }) => {
       store.set({ session: sessionLabel(file, producer) })

@@ -1,18 +1,30 @@
 import * as vscode from 'vscode'
 
+import { writeComposer } from './composer'
+
+const isAgentsWindow = () => (vscode.workspace as { isAgentManaged?: boolean }).isAgentManaged === true
+
+async function openChatWith(text: string) {
+  await vscode.commands.executeCommand('workbench.action.chat.open', { query: text, isPartialQuery: true })
+}
+
 /**
- * Puts a prompt where the developer sends it from. VS Code lets an extension fill the chat
- * input but not read it, and nothing here ever presses Enter.
+ * Puts a prompt in the chat input, where the developer sends it from; nothing here ever presses
+ * Enter. agentMods.insertMode: "chat" opens the chat with the prompt as a partial query (editor
+ * windows), "type" focuses the composer and types it (also the Agents window's), "clipboard"
+ * copies it. "auto" types in the Agents window and opens the chat elsewhere, each falling back
+ * to the other, then to the clipboard.
  */
 export async function fillChat(text: string, options: { newChat?: boolean } = {}): Promise<'chat' | 'clipboard'> {
-  const mode = vscode.workspace.getConfiguration('agentMods').get<string>('insertMode')
+  const mode = vscode.workspace.getConfiguration('agentMods').get<string>('insertMode') ?? 'auto'
   if (mode !== 'clipboard') {
-    try {
-      if (options.newChat) await vscode.commands.executeCommand('workbench.action.chat.newChat')
-      await vscode.commands.executeCommand('workbench.action.chat.open', { query: text, isPartialQuery: true })
-      return 'chat'
-    } catch {
-      // No chat in this VS Code build: fall back to the clipboard.
+    if (options.newChat) await Promise.resolve(vscode.commands.executeCommand('workbench.action.chat.newChat')).catch(() => undefined)
+    const typeFirst = mode === 'type' || (mode === 'auto' && isAgentsWindow())
+    const attempts: (() => Promise<boolean>)[] = typeFirst
+      ? [() => writeComposer(text), () => openChatWith(text).then(() => true)]
+      : [() => openChatWith(text).then(() => true), () => writeComposer(text)]
+    for (const attempt of mode === 'auto' ? attempts : attempts.slice(0, 1)) {
+      if (await attempt().catch(() => false)) return 'chat'
     }
   }
   await vscode.env.clipboard.writeText(text)
@@ -20,7 +32,8 @@ export async function fillChat(text: string, options: { newChat?: boolean } = {}
   return 'clipboard'
 }
 
-export type Origin = 'view' | 'canvas'
+/** Where a click came from: the Backstage view, the canvas, or a button or key on the chat input. */
+export type Origin = 'view' | 'canvas' | 'composer'
 let canvasSender: ((text: string) => boolean) | null = null
 
 /** Registers how a prompt reaches the session of a connected Agent Mods canvas. */
@@ -34,6 +47,8 @@ export function setCanvasSender(sender: ((text: string) => boolean) | null) {
  */
 export async function deliver(text: string, origin: Origin): Promise<'session' | 'chat' | 'clipboard'> {
   if (origin === 'canvas' && canvasSender?.(text)) return 'session'
+  // From the chat input, the result goes back into that same input.
+  if (origin === 'composer' && (await writeComposer(text))) return 'chat'
   return fillChat(text)
 }
 

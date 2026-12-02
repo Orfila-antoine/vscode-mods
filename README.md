@@ -26,7 +26,19 @@ VS Code cannot let an extension draw inside the chat, read its input box or rewr
 
 **Hand off before the context fills up.** From 50 % of context, `Handoff → new chat` appears, coloured like the gauge. It puts `/session-handoff` in the chat; when the answer starting with `# Session Handoff` arrives, a new chat opens with the summary in its input. It needs a `session-handoff` skill, prompt file or command in your setup.
 
-Keys in the view: `r` rewrite · `i` Refine… · `w` Write prompt… · `v` Verify · `u` Undo · `p` Handoff · `1` `2` `3` suggestions.
+Keys in the Backstage view: `r` rewrite · `i` Refine… · `w` Write prompt… · `v` Verify · `u` Undo · `p` Handoff · `1` `2` `3` suggestions.
+
+### On the chat input
+
+Three buttons sit in the toolbar under the chat input, and keys work while the input has focus:
+
+| Button | Key | |
+|---|---|---|
+| ✨ `$(sparkle)` | `Ctrl+Alt+R` | Rewrites what you typed in the chat input and puts the result back in its place. `Ctrl+Alt+I` refines it in a direction, `Ctrl+Alt+W` writes it as a prompt type. |
+| 💡 `$(lightbulb)` | `Ctrl+Alt+N` | Picks one of the three next prompts, or the `Next:` step, into the chat input. Shown once there are some. |
+| 🔍 `$(search)` | `Ctrl+Alt+V` | Verify. |
+
+The chat input has no API: Agent Mods focuses it, selects all, and copies (to read, restoring your clipboard after) or types (to write). If the typing ever lands outside a chat input, it is undone at once. `agentMods.insertMode` decides where prompts go: `auto` types into the composer in the Agents window and opens the chat with the prompt elsewhere, `type`, `chat` or `clipboard`.
 
 ## cues
 
@@ -138,7 +150,7 @@ A feature that is off makes no model call, shows nothing, and its commands leave
 | `agentMods.backend` | `auto` | `auto` (Copilot first), `vscode-lm` or `claude-cli` |
 | `agentMods.claudePath` | `claude` | Path of the claude CLI |
 | `agentMods.models.writer` / `.scout` | `opus` / `haiku` | Models for each role |
-| `agentMods.insertMode` | `chat` | Fill the chat input, or copy to the clipboard |
+| `agentMods.insertMode` | `auto` | `auto`, `type` (into the composer), `chat` (open the chat with the prompt) or `clipboard` |
 | `agentMods.transcriptsDir` | | Claude Code transcripts folder; empty: `$CLAUDE_CONFIG_DIR/projects` or `~/.claude/projects` |
 | `agentMods.sessionScope` | `workspace` | Follow this workspace's latest session (subfolders and worktrees included), or the latest anywhere; Copilot Chat sessions are always this window's |
 | `agentMods.contextWindow` | `0` | Tokens for the handoff gauge; 0: the limit Copilot reports, else 200,000 (1,000,000 for a `[1m]` model) |
@@ -149,7 +161,7 @@ A feature that is off makes no model call, shows nothing, and its commands leave
 - The Copilot transcript formats are internal to Copilot and VS Code, read as of VS Code 1.11x and Copilot Chat late 2026; a format change can break the following until the extension is updated.
 - Copilot transcripts carry no token counts: the handoff gauge for a Copilot chat lags by up to a minute, the time VS Code takes to write its chat storage.
 - Each hook is a process start per prompt, tool call and stop (a few milliseconds).
-- The chat input is filled with `workbench.action.chat.open`. Where a chat does not take it (some agent windows), set `agentMods.insertMode` to `clipboard`.
+- Reading and writing the chat input go through focus, select-all, copy and type: a chat that does not take them leaves the prompt on the clipboard instead. The toolbar under the chat input shows icons only, so the countdown and the `next:` text stay in the status bar, the view or the canvas.
 - Verify reads the selection of the text editor, not of the chat, which VS Code does not expose.
 - Older Claude Code versions write no end-of-turn marker: a turn then counts as done 6 s after an answer with no pending tool.
 - Copilot reads the cues once per session (`sessionStart`); a session started before the hooks were installed has none.
